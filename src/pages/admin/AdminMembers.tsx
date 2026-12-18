@@ -1,3 +1,75 @@
+import { useAuth } from "../../auth/AuthProvider";
+import { Avatar, Empty, toast, useAsync } from "../../components/ui";
+import { api } from "../../data/api";
+import type { UserDoc } from "../../types";
+
 export function AdminMembers() {
-  return <p className="muted">Coming next</p>;
+  const { user: me } = useAuth();
+  const { data, reload, loading } = useAsync(() => api.listUsers());
+  const pending = data?.filter((u) => u.status === "pending") ?? [];
+  const members = data?.filter((u) => u.status === "approved") ?? [];
+  const rejected = data?.filter((u) => u.status === "rejected") ?? [];
+
+  async function act(fn: () => Promise<void>, msg: string) {
+    try {
+      await fn();
+      toast.ok(msg);
+      await reload();
+    } catch {
+      toast.err("Couldn't update. Try again.");
+    }
+  }
+
+  const Row = ({ u, children }: { u: UserDoc; children: React.ReactNode }) => (
+    <li className="flex flex-wrap items-center gap-3 px-4 py-3">
+      <Avatar name={u.name} url={u.photoUrl} size={36} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{u.name} {u.role === "admin" && <span className="chip ml-1 bg-brand/10 text-brand">Admin</span>}</p>
+        <p className="truncate text-xs muted">{u.email}</p>
+      </div>
+      <div className="flex gap-2">{children}</div>
+    </li>
+  );
+
+  if (loading && !data) return <div className="skeleton h-64" />;
+  return (
+    <div className="space-y-6">
+      <section>
+        <h2 className="mb-2 flex items-center gap-2 font-bold">Waiting for approval {pending.length > 0 && <span className="chip bg-amber-400/20 text-amber-700 dark:text-amber-300">{pending.length}</span>}</h2>
+        {pending.length === 0 ? <Empty icon="users" title="No one waiting" /> : (
+          <ul className="card divide-y divide-black/5 dark:divide-white/5 ring-2 ring-amber-400/40">
+            {pending.map((u) => (
+              <Row key={u.uid} u={u}>
+                <button className="btn-danger px-3 py-1.5" onClick={() => act(() => api.setStatus(u.uid, "rejected"), "Request declined")}>Decline</button>
+                <button className="btn-primary px-3 py-1.5" onClick={() => act(() => api.setStatus(u.uid, "approved"), `${u.name.split(" ")[0]} approved`)}>Approve</button>
+              </Row>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section>
+        <h2 className="mb-2 font-bold">Members <span className="muted">· {members.length}</span></h2>
+        <ul className="card divide-y divide-black/5 dark:divide-white/5">
+          {members.map((u) => (
+            <Row key={u.uid} u={u}>
+              {u.uid !== me?.uid && (u.role === "admin"
+                ? <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setRole(u.uid, "member"), "Admin removed")}>Remove admin</button>
+                : <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setRole(u.uid, "admin"), `${u.name.split(" ")[0]} is now an admin`)}>Make admin</button>)}
+              {u.uid !== me?.uid && <button className="btn-danger px-3 py-1.5 text-xs" onClick={() => act(() => api.setStatus(u.uid, "rejected"), "Access removed")}>Remove</button>}
+            </Row>
+          ))}
+        </ul>
+      </section>
+      {rejected.length > 0 && (
+        <section>
+          <h2 className="mb-2 font-bold muted">Declined / removed</h2>
+          <ul className="card divide-y divide-black/5 opacity-80 dark:divide-white/5">
+            {rejected.map((u) => (
+              <Row key={u.uid} u={u}><button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setStatus(u.uid, "approved"), "Access restored")}>Restore</button></Row>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
 }

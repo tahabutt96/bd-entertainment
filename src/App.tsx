@@ -25,7 +25,7 @@ export function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <HashRouter>
+        <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
             <Route path="/signin" element={<SignIn />} />
             <Route path="/welcome" element={<Welcome />} />

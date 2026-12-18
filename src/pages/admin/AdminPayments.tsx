@@ -1,3 +1,113 @@
+import { useState } from "react";
+import { useAuth } from "../../auth/AuthProvider";
+import { Icon } from "../../components/Icon";
+import { MonthPicker } from "../../components/MonthPicker";
+import { PaymentChip } from "../../components/PaymentChip";
+import { Avatar, Empty, Modal, Stat, toast, useAsync } from "../../components/ui";
+import { api } from "../../data/api";
+import { formatPKR, monthKey } from "../../lib/dates";
+import { unpaidMembers } from "../../lib/payments";
+import type { PaymentDoc, PaymentStatus } from "../../types";
+
 export function AdminPayments() {
-  return <p className="muted">Coming next</p>;
+  const { user } = useAuth();
+  const [month, setMonth] = useState(monthKey());
+  const [shot, setShot] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const data = useAsync(async () => {
+    const [payments, users, totals] = await Promise.all([api.listPaymentsForMonth(month), api.listUsers(), api.getMonth(month)]);
+    return { payments, users, totals };
+  }, [month]);
+
+  async function review(p: PaymentDoc, status: PaymentStatus) {
+    setBusy(p.id);
+    try {
+      await api.reviewPayment(p.id, status, user!.uid);
+      toast.ok(status === "confirmed" ? `${p.name.split(" ")[0]}'s payment confirmed` : "Marked as rejected");
+      await data.reload();
+    } catch {
+      toast.err("Couldn't update. Try again.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const d = data.data;
+  const pending = d?.payments.filter((p) => p.status === "pending") ?? [];
+  const confirmed = d?.payments.filter((p) => p.status === "confirmed") ?? [];
+  const unpaid = d ? unpaidMembers(d.users, d.payments, month) : [];
+  const approved = d?.users.filter((u) => u.status === "approved").length ?? 0;
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <MonthPicker value={month} onChange={setMonth} />
+        {d && <p className="text-sm muted">{confirmed.length} of {approved} members paid</p>}
+      </div>
+
+      {!d ? <div className="skeleton h-64" /> : (
+        <>
+          <div className="card grid grid-cols-3 gap-4 p-5 stagger">
+            <Stat label="Collected" value={formatPKR(d.totals.collected)} />
+            <Stat label="Spent" value={formatPKR(d.totals.spent)} />
+            <Stat label="Balance" value={formatPKR(d.totals.collected - d.totals.spent)} accent />
+          </div>
+
+          <section>
+            <h2 className="mb-2 flex items-center gap-2 font-bold">To confirm {pending.length > 0 && <span className="chip bg-amber-400/20 text-amber-700 dark:text-amber-300">{pending.length}</span>}</h2>
+            {pending.length === 0 ? <Empty icon="check" title="All caught up" /> : (
+              <ul className="space-y-2 stagger">
+                {pending.map((p) => (
+                  <li key={p.id} className="card flex flex-wrap items-center gap-3 p-3">
+                    <div className="flex min-w-0 flex-1 items-center gap-3">
+                      <Avatar name={p.name} size={36} />
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold">{p.name}</p>
+                        <p className="text-xs muted">{formatPKR(p.amount)} · Txn <span className="font-mono">{p.txnId}</span></p>
+                      </div>
+                    </div>
+                    {p.screenshotUrl && <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setShot(p.screenshotUrl!)}><Icon name="image" className="h-4 w-4" />Receipt</button>}
+                    <div className="flex gap-2">
+                      <button className="btn-danger px-3 py-1.5" disabled={busy === p.id} onClick={() => review(p, "rejected")}>Reject</button>
+                      <button className="btn-primary px-3 py-1.5" disabled={busy === p.id} onClick={() => review(p, "confirmed")}><Icon name="check" className="h-4 w-4" />Confirm</button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <div className="grid gap-6 md:grid-cols-2">
+            <section>
+              <h2 className="mb-2 font-bold">Not paid yet <span className="muted">· {unpaid.length}</span></h2>
+              <div className="card divide-y divide-black/5 dark:divide-white/5">
+                {unpaid.length === 0 ? <p className="p-4 text-sm muted">Everyone has paid 🎉</p> : unpaid.map((u) => (
+                  <div key={u.uid} className="flex items-center gap-3 px-4 py-2.5"><Avatar name={u.name} url={u.photoUrl} size={30} /><span className="text-sm">{u.name}</span></div>
+                ))}
+              </div>
+            </section>
+            <section>
+              <h2 className="mb-2 font-bold">Confirmed & rejected</h2>
+              <div className="card divide-y divide-black/5 dark:divide-white/5">
+                {d.payments.filter((p) => p.status !== "pending").length === 0 ? <p className="p-4 text-sm muted">Nothing yet.</p> :
+                  d.payments.filter((p) => p.status !== "pending").map((p) => (
+                    <div key={p.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
+                      <span className="flex-1 truncate">{p.name}</span>
+                      <span className="font-mono text-xs muted">{p.txnId}</span>
+                      <PaymentChip status={p.status} />
+                      <button className="text-xs font-semibold text-brand hover:underline" disabled={busy === p.id} onClick={() => review(p, p.status === "confirmed" ? "rejected" : "confirmed")}>
+                        {p.status === "confirmed" ? "Undo" : "Confirm"}
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            </section>
+          </div>
+        </>
+      )}
+      <Modal open={!!shot} onClose={() => setShot(null)} title="Payment receipt">
+        {shot && <img src={shot} alt="Receipt" className="mx-auto max-h-[70vh] rounded-xl" />}
+      </Modal>
+    </div>
+  );
 }

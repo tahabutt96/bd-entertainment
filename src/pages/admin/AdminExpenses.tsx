@@ -1,3 +1,78 @@
+import { useState, type FormEvent } from "react";
+import { Icon } from "../../components/Icon";
+import { MonthPicker } from "../../components/MonthPicker";
+import { Empty, ErrorNote, Stat, toast, useAsync } from "../../components/ui";
+import { api } from "../../data/api";
+import { formatPKR, monthKey } from "../../lib/dates";
+
 export function AdminExpenses() {
-  return <p className="muted">Coming next</p>;
+  const [month, setMonth] = useState(monthKey());
+  const data = useAsync(async () => {
+    const [expenses, totals, events] = await Promise.all([api.listExpenses(month), api.getMonth(month), api.listEvents()]);
+    return { expenses, totals, events };
+  }, [month]);
+  const [amount, setAmount] = useState("");
+  const [note, setNote] = useState("");
+  const [eventId, setEventId] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    const n = Number(amount);
+    if (!Number.isFinite(n) || n <= 0) return setErr("Enter an amount in PKR.");
+    if (!note.trim()) return setErr("What was it for?");
+    setErr(null);
+    setSaving(true);
+    try {
+      await api.addExpense({ month, amount: Math.round(n), note: note.trim(), ...(eventId ? { eventId } : {}) });
+      setAmount("");
+      setNote("");
+      setEventId("");
+      toast.ok("Expense added");
+      await data.reload();
+    } catch {
+      setErr("Couldn't save. Try again.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const d = data.data;
+  return (
+    <div className="space-y-6">
+      <MonthPicker value={month} onChange={setMonth} />
+      {d && (
+        <div className="card grid grid-cols-3 gap-4 p-5">
+          <Stat label="Collected" value={formatPKR(d.totals.collected)} />
+          <Stat label="Spent" value={formatPKR(d.totals.spent)} />
+          <Stat label="Balance" value={formatPKR(d.totals.collected - d.totals.spent)} accent />
+        </div>
+      )}
+      <form onSubmit={add} className="card grid gap-3 p-5 sm:grid-cols-[140px_1fr_200px_auto] sm:items-end" noValidate>
+        <div><label className="label" htmlFor="amt">Amount (PKR)</label><input id="amt" className="input" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))} placeholder="6000" /></div>
+        <div><label className="label" htmlFor="note">For</label><input id="note" className="input" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Futsal ground booking" /></div>
+        <div>
+          <label className="label" htmlFor="ev">Event (optional)</label>
+          <select id="ev" className="input" value={eventId} onChange={(e) => setEventId(e.target.value)}>
+            <option value="">-</option>
+            {d?.events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+          </select>
+        </div>
+        <button className="btn-primary" disabled={saving}><Icon name="plus" className="h-4 w-4" />Add</button>
+        {err && <div className="sm:col-span-4"><ErrorNote>{err}</ErrorNote></div>}
+      </form>
+      {!d ? <div className="skeleton h-40" /> : d.expenses.length === 0 ? <Empty icon="receipt" title="No expenses this month" /> : (
+        <ul className="card divide-y divide-black/5 dark:divide-white/5">
+          {d.expenses.map((x) => (
+            <li key={x.id} className="flex items-center gap-3 px-4 py-3 animate-fade-in">
+              <div className="flex-1"><p className="font-medium">{x.note}</p>{x.eventId && <p className="text-xs muted">{d.events.find((e) => e.id === x.eventId)?.title}</p>}</div>
+              <span className="font-semibold">{formatPKR(x.amount)}</span>
+              <button className="icon-btn text-red-500" aria-label="Delete expense" onClick={async () => { await api.deleteExpense(x.id); toast.ok("Expense removed"); void data.reload(); }}><Icon name="trash" className="h-4 w-4" /></button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
