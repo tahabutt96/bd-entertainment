@@ -7,6 +7,7 @@ import { ThemeProvider } from "./theme/ThemeProvider";
 import { Home } from "./pages/Home";
 import { SignIn } from "./pages/SignIn";
 import { Welcome } from "./pages/Welcome";
+import { Verify } from "./pages/Verify";
 import { Pending } from "./pages/Pending";
 import { Profile } from "./pages/Profile";
 import { Events } from "./pages/Events";
@@ -30,6 +31,7 @@ export function App() {
             <Route path="/signin" element={<SignIn />} />
             <Route path="/welcome" element={<Welcome />} />
             <Route path="/pending" element={<Pending />} />
+            <Route path="/verify" element={<Verify />} />
             <Route element={<RequireAuth><Layout /></RequireAuth>}>
               <Route index element={<Home />} />
               <Route path="events" element={<Events />} />

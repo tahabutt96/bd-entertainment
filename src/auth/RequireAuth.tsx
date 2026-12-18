@@ -7,6 +7,7 @@ export function RequireAuth({ children, admin = false }: { children: ReactNode; 
   const { account, user, loading, isAdmin } = useAuth();
   if (loading) return <Splash />;
   if (!account) return <Navigate to="/signin" replace />;
+  if (!account.verified) return <Navigate to="/verify" replace />;
   if (!user) return <Navigate to="/welcome" replace />;
   if (user.status !== "approved") return <Navigate to="/pending" replace />;
   if (admin && !isAdmin) return <Navigate to="/" replace />;

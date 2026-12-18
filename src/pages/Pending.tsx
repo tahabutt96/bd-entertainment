@@ -6,6 +6,7 @@ export function Pending() {
   const { account, user, loading, signOut, refresh } = useAuth();
   if (loading) return <Splash />;
   if (!account) return <Navigate to="/signin" replace />;
+  if (!account.verified) return <Navigate to="/verify" replace />;
   if (!user) return <Navigate to="/welcome" replace />;
   if (user.status === "approved") return <Navigate to="/" replace />;
   const rejected = user.status === "rejected";

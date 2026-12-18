@@ -65,6 +65,16 @@ function UserMenu() {
   );
 }
 
+function SignOutButton() {
+  const { signOut } = useAuth();
+  if (DEMO) return null;
+  return (
+    <button onClick={signOut} className="icon-btn" aria-label="Sign out" title="Sign out">
+      <Icon name="logout" className="h-5 w-5" />
+    </button>
+  );
+}
+
 function MenuLink({ to, icon, children }: { to: string; icon: string; children: React.ReactNode }) {
   return (
     <Link to={to} className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm hover:bg-black/5 dark:hover:bg-white/5">
@@ -116,6 +126,7 @@ export function Layout() {
           </nav>
           <div className="flex items-center gap-1">
             <ThemeToggle />
+            <SignOutButton />
             <UserMenu />
           </div>
         </div>

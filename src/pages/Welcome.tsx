@@ -12,6 +12,7 @@ export function Welcome() {
   const nav = useNavigate();
   if (loading) return <Splash />;
   if (!account) return <Navigate to="/signin" replace />;
+  if (!account.verified) return <Navigate to="/verify" replace />;
   if (user) return <Navigate to="/" replace />;
 
   return (

@@ -8,7 +8,7 @@ const base: UserDoc = { uid: "u1", name: "Ali", email: "ali@gmail.com", role: "m
 
 function renderAt(auth: Partial<AuthState>, admin = false) {
   const value: AuthState = {
-    account: { uid: "u1", email: "ali@gmail.com", name: "Ali", photoUrl: undefined },
+    account: { uid: "u1", email: "ali@gmail.com", name: "Ali", photoUrl: undefined, verified: true },
     user: base,
     loading: false,
     error: null,
@@ -16,6 +16,11 @@ function renderAt(auth: Partial<AuthState>, admin = false) {
     signIn: async () => {},
     signOut: async () => {},
     refresh: async () => {},
+    signInWithEmail: async () => null,
+    signUpWithEmail: async () => null,
+    resetPassword: async () => null,
+    resendVerification: async () => null,
+    checkVerified: async () => true,
     ...auth,
   };
   return render(
@@ -26,6 +31,7 @@ function renderAt(auth: Partial<AuthState>, admin = false) {
           <Route path="/signin" element={<p>sign in page</p>} />
           <Route path="/welcome" element={<p>welcome page</p>} />
           <Route path="/pending" element={<p>pending page</p>} />
+          <Route path="/verify" element={<p>verify page</p>} />
           <Route path="/" element={<p>home page</p>} />
         </Routes>
       </MemoryRouter>
@@ -37,6 +43,10 @@ describe("RequireAuth", () => {
   it("sends signed-out visitors to sign in", () => {
     renderAt({ account: null, user: null });
     expect(screen.getByText("sign in page")).toBeInTheDocument();
+  });
+  it("asks email sign-ups to confirm their address first", () => {
+    renderAt({ account: { uid: "u1", email: "ali@outlook.com", name: "", verified: false }, user: null });
+    expect(screen.getByText("verify page")).toBeInTheDocument();
   });
   it("sends new accounts without a profile to the welcome form", () => {
     renderAt({ user: null });

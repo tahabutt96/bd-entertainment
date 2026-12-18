@@ -1,10 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as fbSignOut } from "firebase/auth";
+import {
+  GoogleAuthProvider, createUserWithEmailAndPassword, onAuthStateChanged, reload, sendEmailVerification,
+  sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut as fbSignOut, type User,
+} from "firebase/auth";
 import { DEMO } from "../config";
 import { auth } from "../firebase";
 import { api } from "../data/api";
 import { DEMO_UID } from "../data/demoApi";
 import type { UserDoc } from "../types";
+import { authErrorMessage } from "../lib/email-auth";
 
 /** The signed-in Google account (may not have a profile yet). */
 export interface Account {
@@ -12,7 +16,13 @@ export interface Account {
   email: string | null;
   name: string;
   photoUrl?: string;
+  /** False until an email/password user clicks the link in their inbox. */
+  verified: boolean;
 }
+
+const toAccount = (u: User): Account => ({
+  uid: u.uid, email: u.email, name: u.displayName ?? "", photoUrl: u.photoURL ?? undefined, verified: u.emailVerified,
+});
 
 export interface AuthState {
   account: Account | null;
@@ -21,6 +31,13 @@ export interface AuthState {
   error: string | null;
   isAdmin: boolean;
   signIn(): Promise<void>;
+  /** Email/password: returns an error message, or null on success. */
+  signInWithEmail(email: string, password: string): Promise<string | null>;
+  signUpWithEmail(email: string, password: string): Promise<string | null>;
+  resetPassword(email: string): Promise<string | null>;
+  resendVerification(): Promise<string | null>;
+  /** Re-reads the account after the user clicked the verification link. */
+  checkVerified(): Promise<boolean>;
   signOut(): Promise<void>;
   refresh(): Promise<void>;
 }
@@ -35,7 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async (acc: Account | null) => {
     setAccount(acc);
-    if (!acc) {
+    if (!acc || !acc.verified) {
       setUser(null);
       setLoading(false);
       return;
@@ -53,17 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (DEMO) {
-      void load({ uid: DEMO_UID, email: "admin@bit-development.dev", name: "Demo Admin" });
+      void load({ uid: DEMO_UID, email: "admin@bit-development.dev", name: "Demo Admin", verified: true });
       return;
     }
-    return onAuthStateChanged(auth(), (u) => {
-      if (u && !u.emailVerified) {
-        setError("Please use a verified Google account.");
-        void fbSignOut(auth());
-        return;
-      }
-      void load(u ? { uid: u.uid, email: u.email, name: u.displayName ?? "", photoUrl: u.photoURL ?? undefined } : null);
-    });
+    return onAuthStateChanged(auth(), (u) => void load(u ? toAccount(u) : null));
   }, [load]);
 
   const value: AuthState = {
@@ -83,6 +93,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setError("Sign-in failed. Please try again.");
         }
       }
+    },
+    async signInWithEmail(email, password) {
+      if (DEMO) return null;
+      try {
+        await signInWithEmailAndPassword(auth(), email.trim(), password);
+        return null;
+      } catch (e) {
+        return authErrorMessage((e as { code?: string }).code);
+      }
+    },
+    async signUpWithEmail(email, password) {
+      if (DEMO) return null;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth(), email.trim(), password);
+        await sendEmailVerification(cred.user);
+        return null;
+      } catch (e) {
+        return authErrorMessage((e as { code?: string }).code);
+      }
+    },
+    async resetPassword(email) {
+      if (DEMO) return null;
+      try {
+        await sendPasswordResetEmail(auth(), email.trim());
+        return null;
+      } catch (e) {
+        const code = (e as { code?: string }).code;
+        // Don't reveal whether an account exists.
+        return code === "auth/user-not-found" ? null : authErrorMessage(code);
+      }
+    },
+    async resendVerification() {
+      const u = DEMO ? null : auth().currentUser;
+      if (!u) return null;
+      try {
+        await sendEmailVerification(u);
+        return null;
+      } catch (e) {
+        return authErrorMessage((e as { code?: string }).code);
+      }
+    },
+    async checkVerified() {
+      const u = DEMO ? null : auth().currentUser;
+      if (!u) return false;
+      await reload(u);
+      // The ID token carries email_verified for the security rules: refresh it.
+      await u.getIdToken(true);
+      await load(toAccount(u));
+      return u.emailVerified;
     },
     async signOut() {
       if (DEMO) return;
