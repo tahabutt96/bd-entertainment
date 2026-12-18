@@ -89,7 +89,7 @@ export function Home() {
           </div>
         </Link>
       ) : (
-        <div className="card p-8 text-center muted">No upcoming events yet. Got an idea? <Link to="/ideas" className="font-semibold text-brand">Suggest one →</Link></div>
+        <div className="card p-8 text-center muted">No upcoming events yet. Got an idea? <Link to="/ideas" className="inline-flex min-h-10 items-center px-1 font-semibold text-brand">Suggest one →</Link></div>
       )}
 
       <div className="grid gap-4 md:grid-cols-3 stagger">
@@ -97,7 +97,7 @@ export function Home() {
         <div className="card p-5 md:col-span-2">
           <div className="flex items-center justify-between">
             <h2 className="font-bold">Team fund · {formatMonth(month)}</h2>
-            <Link to="/pay" className="text-sm font-semibold text-brand hover:underline">Details</Link>
+            <Link to="/pay" className="-my-2 inline-flex min-h-10 items-center px-2 text-sm font-semibold text-brand hover:underline">Details</Link>
           </div>
           <div className="mt-4 grid grid-cols-3 gap-4">
             <Stat label="Collected" value={formatPKR(totals.collected)} />
@@ -164,7 +164,7 @@ export function Home() {
       {/* Memories */}
       {memories.length > 0 && (
         <section>
-          <div className="mb-3 flex items-end justify-between"><h2 className="text-xl font-bold">Recent memories</h2><Link to="/year" className="text-sm font-semibold text-brand">Our year</Link></div>
+          <div className="mb-3 flex items-end justify-between"><h2 className="text-xl font-bold">Recent memories</h2><Link to="/year" className="-mb-2 inline-flex min-h-10 items-center px-2 text-sm font-semibold text-brand">Our year</Link></div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 stagger">
             {memories.map((m, i) => (
               <Link key={i} to={`/events/${m.e.id}`} className={`group relative overflow-hidden rounded-2xl ${i === 0 ? "col-span-2 row-span-2 aspect-square sm:col-span-1 sm:row-span-2 sm:aspect-auto" : "aspect-square"}`}>

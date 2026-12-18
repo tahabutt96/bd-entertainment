@@ -44,7 +44,7 @@ export function EventDetail() {
 
   return (
     <article>
-      <Link to="/events" className="mb-4 inline-flex items-center gap-1 text-sm font-semibold muted hover:text-brand"><Icon name="back" className="h-4 w-4" />Events</Link>
+      <Link to="/events" className="-ml-2 mb-2 inline-flex min-h-10 items-center gap-1 rounded-full px-2 text-sm font-semibold muted hover:text-brand"><Icon name="back" className="h-4 w-4" />Events</Link>
       <div className="relative overflow-hidden rounded-3xl bg-ink text-white animate-fade-up">
         {e.coverUrl && <img src={sized(e.coverUrl, 1600)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />}
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-transparent" />

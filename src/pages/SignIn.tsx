@@ -47,7 +47,7 @@ export function SignIn() {
     const err = await resetPassword(email);
     setBusy(false);
     setFormError(err);
-    if (!err) setNote(`If ${email.trim()} has an account, a reset link is on its way.`);
+    if (!err) setNote(`Check ${email.trim()} for a reset link, and look in Junk/Spam too. We only send it if this email has a password account here. Signed up with Google? Just use Continue with Google.`);
   }
 
   // After the first submit, update field messages as the person types.

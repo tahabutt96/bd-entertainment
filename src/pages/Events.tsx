@@ -34,7 +34,7 @@ export function Events() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="skeleton aspect-[4/3]" />)}</div>
       ) : list.length === 0 ? (
         <Empty icon="calendar" title={tab === "upcoming" ? "Nothing planned yet" : "No past events yet"}>
-          {tab === "upcoming" ? <>Have an idea? <Link className="font-semibold text-brand" to="/ideas">Suggest it</Link></> : "Photos from our events will show up here."}
+          {tab === "upcoming" ? <>Have an idea? <Link className="inline-flex min-h-10 items-center px-1 font-semibold text-brand" to="/ideas">Suggest it</Link></> : "Photos from our events will show up here."}
         </Empty>
       ) : (
         <div key={tab} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 stagger">

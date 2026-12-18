@@ -79,7 +79,7 @@ export function Ideas() {
                   <p className="mt-2 text-xs muted">Suggested by {i.createdByName}</p>
                 </div>
                 {(isAdmin || i.createdBy === user?.uid) && (
-                  <button className="icon-btn h-8 w-8 text-zinc-400 hover:text-red-500" aria-label="Delete idea" disabled={busy !== null} onClick={() => run(`del:${i.id}`, async () => { try { await api.deleteIdea(i.id); toast.ok("Idea removed"); await reload(); } catch { toast.err("Couldn't delete. Try again."); } })}>
+                  <button className="icon-btn text-zinc-400 hover:text-red-500" aria-label="Delete idea" disabled={busy !== null} onClick={() => run(`del:${i.id}`, async () => { try { await api.deleteIdea(i.id); toast.ok("Idea removed"); await reload(); } catch { toast.err("Couldn't delete. Try again."); } })}>
                     <Icon name="trash" className="h-4 w-4" />
                   </button>
                 )}
