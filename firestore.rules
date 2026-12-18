@@ -1,0 +1,151 @@
+rules_version = '2';
+
+// BD Entertainment — Firestore security rules.
+// Paste into Firebase console → Firestore → Rules, or run:
+//   npx firebase-tools deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isCompanyEmail() {
+      return request.auth.token.email.lower().matches('.*@bit-development[.]dev$');
+    }
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+    function hasProfile() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+    // Approved team member (company emails are approved on sign-up; Gmail by an admin).
+    function isStaff() {
+      return signedIn() && hasProfile() && profile().status == 'approved';
+    }
+    function isAdmin() {
+      return isStaff() && profile().role == 'admin';
+    }
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+    function monthlyAmount() {
+      let s = /databases/$(database)/documents/settings/app;
+      return exists(s) ? get(s).data.monthlyAmount : 200;
+    }
+    function isMonthKey(m) {
+      return m is string && m.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+    function optionalUrl(d, key) {
+      return !(key in d) || (d[key] is string && d[key].size() < 2000);
+    }
+
+    // ---------- members ----------
+    match /users/{uid} {
+      allow read: if isStaff() || (signedIn() && request.auth.uid == uid);
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'photoUrl', 'birthday', 'role', 'status', 'createdAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+        && request.resource.data.role == 'member'
+        && request.resource.data.status == (isCompanyEmail() ? 'approved' : 'pending')
+        && optionalUrl(request.resource.data, 'photoUrl');
+
+      // Owners edit their own profile fields; admins change role/status of others.
+      allow update: if (signedIn() && request.auth.uid == uid
+                          && changedOnly(['name', 'photoUrl', 'birthday'])
+                          && request.resource.data.name.size() >= 2
+                          && optionalUrl(request.resource.data, 'photoUrl'))
+                    || (isAdmin() && request.auth.uid != uid
+                          && changedOnly(['role', 'status'])
+                          && request.resource.data.role in ['member', 'admin']
+                          && request.resource.data.status in ['pending', 'approved', 'rejected']);
+      allow delete: if false;
+
+      // Full date of birth: owner and admins only.
+      match /private/{doc} {
+        allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+        allow write: if signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['dob'])
+          && request.resource.data.dob is string;
+      }
+    }
+
+    // ---------- events ----------
+    match /events/{eventId} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+
+      match /rsvps/{rid} {
+        allow read: if isStaff();
+        allow write: if isStaff()
+          && rid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['uid', 'status', 'name', 'photoUrl'])
+          && request.resource.data.uid == rid
+          && request.resource.data.status in ['going', 'not_going'];
+      }
+    }
+
+    // ---------- settings ----------
+    match /settings/{doc} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // ---------- money ----------
+    match /payments/{id} {
+      allow read: if isAdmin() || (isStaff() && resource.data.uid == request.auth.uid);
+
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'month', 'amount', 'txnId', 'screenshotUrl', 'status', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.amount == monthlyAmount()
+        && isMonthKey(request.resource.data.month)
+        && request.resource.data.txnId is string
+        && request.resource.data.txnId.size() >= 4 && request.resource.data.txnId.size() <= 64
+        && optionalUrl(request.resource.data, 'screenshotUrl');
+
+      allow update: if isAdmin()
+        && changedOnly(['status', 'reviewedBy'])
+        && request.resource.data.status in ['pending', 'confirmed', 'rejected']
+        && request.resource.data.reviewedBy == request.auth.uid;
+      allow delete: if false;
+    }
+
+    // Monthly totals — everyone can see them, only admins change them.
+    match /months/{month} {
+      allow read: if isStaff();
+      allow write: if isAdmin() && isMonthKey(month);
+    }
+
+    match /expenses/{id} {
+      allow read: if isStaff();
+      allow write: if isAdmin();
+    }
+
+    // ---------- ideas ----------
+    function onlyOwnVoteChanged() {
+      let before = resource.data.voters.toSet();
+      let after = request.resource.data.voters.toSet();
+      return after.difference(before).union(before.difference(after)).hasOnly([request.auth.uid]);
+    }
+
+    match /ideas/{id} {
+      allow read: if isStaff();
+      allow create: if isStaff()
+        && request.resource.data.keys().hasOnly(['title', 'description', 'createdBy', 'createdByName', 'voters', 'createdAt'])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.voters.size() == 0
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 80
+        && request.resource.data.description.size() <= 400;
+      allow update: if isStaff() && changedOnly(['voters']) && onlyOwnVoteChanged();
+      allow delete: if isAdmin() || (isStaff() && resource.data.createdBy == request.auth.uid);
+    }
+  }
+}
