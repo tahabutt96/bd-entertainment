@@ -46,6 +46,8 @@ export function authErrorMessage(code: string | undefined): string {
       return "That email already has an account. Sign in instead, or reset your password.";
     case "auth/invalid-email":
       return "Enter your email address.";
+    case "auth/password-does-not-meet-requirements":
+      return `Use at least ${MIN_PASSWORD} characters, including a number.`;
     case "auth/weak-password":
       return `Use at least ${MIN_PASSWORD} characters.`;
     case "auth/too-many-requests":

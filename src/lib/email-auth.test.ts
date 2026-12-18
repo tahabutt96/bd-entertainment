@@ -49,6 +49,10 @@ describe("authErrorMessage", () => {
     expect(authErrorMessage("auth/email-already-in-use")).toMatch(/already has an account/);
   });
 
+  it("explains the server-side password policy", () => {
+    expect(authErrorMessage("auth/password-does-not-meet-requirements")).toBe("Use at least 8 characters, including a number.");
+  });
+
   it("falls back to a generic message", () => {
     expect(authErrorMessage("auth/something-new")).toBe("Something went wrong. Please try again.");
     expect(authErrorMessage(undefined)).toBe("Something went wrong. Please try again.");

@@ -1,7 +1,7 @@
 rules_version = '2';
 
-// BD Entertainment — Firestore security rules.
-// Paste into Firebase console → Firestore → Rules, or run:
+// BD Entertainment - Firestore security rules.
+// Paste into Firebase console > Firestore > Rules, or run:
 //   npx firebase-tools deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -39,6 +39,10 @@ service cloud.firestore {
     function optionalUrl(d, key) {
       return !(key in d) || (d[key] is string && d[key].size() < 2000);
     }
+    // Birthday shown to the team is only "MM-DD" (no year).
+    function optionalBirthday(d) {
+      return !('birthday' in d) || (d.birthday is string && d.birthday.matches('^(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$'));
+    }
 
     // ---------- members ----------
     match /users/{uid} {
@@ -53,12 +57,16 @@ service cloud.firestore {
         && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
         && request.resource.data.role == 'member'
         && request.resource.data.status == (isCompanyEmail() ? 'approved' : 'pending')
+        && request.resource.data.createdAt is int
+        && optionalBirthday(request.resource.data)
         && optionalUrl(request.resource.data, 'photoUrl');
 
       // Owners edit their own profile fields; admins change role/status of others.
       allow update: if (signedIn() && request.auth.uid == uid
                           && changedOnly(['name', 'photoUrl', 'birthday'])
-                          && request.resource.data.name.size() >= 2
+                          && request.resource.data.name is string
+                          && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 80
+                          && optionalBirthday(request.resource.data)
                           && optionalUrl(request.resource.data, 'photoUrl'))
                     || (isAdmin() && request.auth.uid != uid
                           && changedOnly(['role', 'status'])
@@ -71,7 +79,8 @@ service cloud.firestore {
         allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
         allow write: if signedIn() && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['dob'])
-          && request.resource.data.dob is string;
+          && request.resource.data.dob is string
+          && request.resource.data.dob.matches('^[12][0-9]{3}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
       }
     }
 
@@ -86,6 +95,8 @@ service cloud.firestore {
           && rid == request.auth.uid
           && request.resource.data.keys().hasOnly(['uid', 'status', 'name', 'photoUrl'])
           && request.resource.data.uid == rid
+          && request.resource.data.name == profile().name
+          && optionalUrl(request.resource.data, 'photoUrl')
           && request.resource.data.status in ['going', 'not_going'];
       }
     }
@@ -105,6 +116,7 @@ service cloud.firestore {
         && isMonthKey(d.month)
         && id == d.uid + '_' + d.month
         && d.status == 'pending'
+        && d.createdAt is int
         && d.amount == monthlyAmount()
         && d.name == profile().name
         && d.screenshotUrl is string
@@ -129,7 +141,7 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Monthly totals — everyone can see them, only admins change them.
+    // Monthly totals: everyone can see them, only admins change them.
     match /months/{month} {
       allow read: if isStaff();
       allow write: if isAdmin() && isMonthKey(month);
@@ -152,9 +164,12 @@ service cloud.firestore {
       allow create: if isStaff()
         && request.resource.data.keys().hasOnly(['title', 'description', 'createdBy', 'createdByName', 'voters', 'createdAt'])
         && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdByName == profile().name
+        && request.resource.data.voters is list
         && request.resource.data.voters.size() == 0
         && request.resource.data.title is string
         && request.resource.data.title.size() >= 3 && request.resource.data.title.size() <= 80
+        && request.resource.data.description is string
         && request.resource.data.description.size() <= 400;
       allow update: if isStaff() && changedOnly(['voters']) && onlyOwnVoteChanged();
       allow delete: if isAdmin() || (isStaff() && resource.data.createdBy == request.auth.uid);
