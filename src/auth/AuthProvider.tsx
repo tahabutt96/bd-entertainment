@@ -44,6 +44,9 @@ export interface AuthState {
 
 export const AuthContext = createContext<AuthState | null>(null);
 
+/** Where Firebase's "Continue" button sends people after they use an email link: back to this site. */
+const backToSite = (hash: string) => ({ url: `${window.location.origin}${window.location.pathname}${hash}` });
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [account, setAccount] = useState<Account | null>(null);
   const [user, setUser] = useState<UserDoc | null>(null);
@@ -116,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (DEMO) return null;
       try {
         const cred = await createUserWithEmailAndPassword(auth(), email.trim(), password);
-        await sendEmailVerification(cred.user);
+        await sendEmailVerification(cred.user, backToSite("#/"));
         return null;
       } catch (e) {
         return authErrorMessage((e as { code?: string }).code);
@@ -125,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async resetPassword(email) {
       if (DEMO) return null;
       try {
-        await sendPasswordResetEmail(auth(), email.trim());
+        await sendPasswordResetEmail(auth(), email.trim(), backToSite("#/signin"));
         return null;
       } catch (e) {
         const code = (e as { code?: string }).code;
@@ -137,7 +140,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const u = DEMO ? null : auth().currentUser;
       if (!u) return null;
       try {
-        await sendEmailVerification(u);
+        await sendEmailVerification(u, backToSite("#/"));
         return null;
       } catch (e) {
         return authErrorMessage((e as { code?: string }).code);
