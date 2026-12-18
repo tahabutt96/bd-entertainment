@@ -1,8 +1,8 @@
-import { canSubmitPayment, paymentTotalDelta, unpaidMembers } from "./payments";
+import { canSubmitPayment, paymentError, paymentTotalDelta, unpaidMembers } from "./payments";
 import type { PaymentDoc, UserDoc } from "../types";
 
 const pay = (p: Partial<PaymentDoc>): PaymentDoc => ({
-  id: "p", uid: "u1", name: "A", month: "2026-12", amount: 200, txnId: "t", status: "pending", createdAt: 0, ...p,
+  id: "p", uid: "u1", name: "A", month: "2026-12", amount: 200, screenshotUrl: "https://x/r.png", status: "pending", createdAt: 0, ...p,
 });
 const user = (uid: string, status: UserDoc["status"] = "approved"): UserDoc => ({
   uid, name: uid, email: `${uid}@x`, role: "member", status, createdAt: 0,
@@ -40,5 +40,15 @@ describe("unpaidMembers", () => {
       pay({ uid: "none", month: "2026-11", status: "confirmed" }),
     ];
     expect(unpaidMembers(users, payments, "2026-12").map((u) => u.uid)).toEqual(["rejected", "none"]);
+  });
+});
+
+describe("paymentError", () => {
+  it("requires a payment screenshot", () => {
+    expect(paymentError(undefined)).toBe("Please attach a screenshot of your payment.");
+    expect(paymentError("")).toBe("Please attach a screenshot of your payment.");
+  });
+  it("accepts a submission with a screenshot", () => {
+    expect(paymentError("https://res.cloudinary.com/x/receipt.png")).toBeNull();
   });
 });

@@ -13,7 +13,7 @@ Success: everyone has a profile, monthly payments are easy to make and easy for 
 - Staff-only site: sign in with Google using a company email **or a Gmail address**. Company-domain accounts are approved automatically; any other account waits as **pending** until an admin approves it.
 - One-time profile: photo (optional), name, date of birth.
 - Mandatory monthly contribution of **PKR 200** (admin can change the amount). Paid by scanning admin-uploaded QR codes (JazzCash / Easypaisa / bank).
-- Payment self-report ("I've paid" + transaction ID and/or screenshot), admin confirms.
+- Payment self-report ("I've paid" + a **required** payment screenshot), admin confirms.
 - Admin sees "not paid yet this month".
 - Transparency: everyone sees monthly **totals** collected and spent — never per-person amounts.
 - Upcoming events (admin-created) with RSVP (Going / Not going).
@@ -62,7 +62,7 @@ Staff:
 1. **Sign in** — branded landing (matches the banner design), "Sign in with Google". After completing their profile, non-company accounts see a "Waiting for admin approval" screen until approved.
 2. **Complete profile** (first sign-in only) — photo upload, name (prefilled from Google), email (locked), date of birth.
 3. **Home** — next upcoming event, birthdays this month, this month's fund totals (collected / spent / balance), "Pay for this month" status chip.
-4. **Pay** — monthly amount, QR codes, "I've paid" form (transaction ID, optional screenshot), own payment history.
+4. **Pay** — monthly amount, QR codes, "I've paid" form (payment screenshot, required), own payment history.
 5. **Events** — upcoming (with RSVP) and past (cards → event page).
 6. **Event page** — details, RSVP list (names + photos), gallery (photos lightbox, YouTube embeds).
 7. **Ideas** — suggest an event, upvote others.
@@ -83,7 +83,7 @@ Header: logo, nav, theme toggle (light/dark/system, saved in localStorage), avat
 - `users/{uid}/private/profile` — `dob ("YYYY-MM-DD")`. Readable only by owner and admins.
 - `events/{id}` — `title, description, date, location, coverUrl, media: [{type:"image"|"youtube", url}], createdBy, createdAt`. "Upcoming" vs "past" derived from `date`.
 - `events/{id}/rsvps/{uid}` — `status ("going"|"not_going"), name, photoUrl`.
-- `payments/{id}` — `uid, name, month ("YYYY-MM"), amount, txnId, screenshotUrl, status ("pending"|"confirmed"|"rejected"), createdAt, reviewedBy`.
+- `payments/{id}` — `uid, name, month ("YYYY-MM"), amount, screenshotUrl (required), status ("pending"|"confirmed"|"rejected"), createdAt, reviewedBy`.
 - `months/{YYYY-MM}` — `collected, spent` totals; written by admins only (updated in the same transaction as confirming a payment or adding an expense). Readable by all staff.
 - `expenses/{id}` — `month, amount, note, eventId?`. Admin only.
 - `ideas/{id}` — `title, description, createdBy, voters: [uid], createdAt`.

@@ -85,13 +85,13 @@ let settings: SettingsDoc = { monthlyAmount: DEFAULT_MONTHLY_AMOUNT, qrCodes: DE
 
 let payments: PaymentDoc[] = [
   ...users.slice(1, 8).map((u, i): PaymentDoc => ({
-    id: `p${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, txnId: `JC${48210 + i}`, status: "confirmed", createdAt: 10 + i,
+    id: `p${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, screenshotUrl: pic(`paid${i}`, 400, 700), status: "confirmed", createdAt: 10 + i,
   })),
   ...users.slice(8, 10).map((u, i): PaymentDoc => ({
-    id: `pp${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, txnId: `EP${77310 + i}`, status: "pending", createdAt: 30 + i,
+    id: `pp${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, status: "pending", createdAt: 30 + i,
     screenshotUrl: pic(`receipt${i}`, 400, 700),
   })),
-  { id: "pm1", uid: DEMO_UID, name: "Demo Admin", month: addMonths(thisMonth, -1), amount: 200, txnId: "JC40001", status: "confirmed", createdAt: 5 },
+  { id: "pm1", uid: DEMO_UID, name: "Demo Admin", month: addMonths(thisMonth, -1), amount: 200, screenshotUrl: pic("paid-me", 400, 700), status: "confirmed", createdAt: 5 },
 ];
 
 const months: Record<string, MonthDoc> = {

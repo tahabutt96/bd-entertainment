@@ -45,8 +45,7 @@ export interface PaymentDoc {
   name: string;
   month: string; // "YYYY-MM"
   amount: number;
-  txnId: string;
-  screenshotUrl?: string;
+  screenshotUrl: string;
   status: PaymentStatus;
   createdAt: number;
   reviewedBy?: string;

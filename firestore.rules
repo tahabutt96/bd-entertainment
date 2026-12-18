@@ -101,14 +101,14 @@ service cloud.firestore {
       allow read: if isAdmin() || (isStaff() && resource.data.uid == request.auth.uid);
 
       allow create: if isStaff()
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'month', 'amount', 'txnId', 'screenshotUrl', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'month', 'amount', 'screenshotUrl', 'status', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.amount == monthlyAmount()
         && isMonthKey(request.resource.data.month)
-        && request.resource.data.txnId is string
-        && request.resource.data.txnId.size() >= 4 && request.resource.data.txnId.size() <= 64
-        && optionalUrl(request.resource.data, 'screenshotUrl');
+        && request.resource.data.screenshotUrl is string
+        && request.resource.data.screenshotUrl.matches('^https://.+')
+        && request.resource.data.screenshotUrl.size() < 2000;
 
       allow update: if isAdmin()
         && changedOnly(['status', 'reviewedBy'])

@@ -58,7 +58,7 @@ The site refuses files over 5 MB before uploading. To delete a photo for good, r
 | Members | Edit their profile, pay and report payments, RSVP, suggest and vote on ideas |
 | Admins | Create events and galleries, confirm payments, record expenses, set the amount and QR codes, approve and remove members |
 
-- **Payments:** members scan a QR code (JazzCash or Easypaisa), then tap **I've paid** with the transaction ID and an optional screenshot. An admin confirms it, and the month's **Collected** total updates.
+- **Payments:** members scan a QR code (JazzCash or Easypaisa), then tap **I've paid** and attach a screenshot of the payment (required). An admin confirms it, and the month's **Collected** total updates.
 - **Privacy:** everyone sees monthly totals (collected, spent, balance) but never who paid what. Teammates see birthdays as day and month only; the full date of birth is visible only to the person and admins.
 - **Security** is enforced by `firestore.rules`, not by the web page. If you change what the site saves, update the rules too.
 

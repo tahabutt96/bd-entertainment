@@ -6,7 +6,7 @@ import { PaymentChip } from "../components/PaymentChip";
 import { ErrorNote, Modal, PageHeader, Stat, toast, useAsync } from "../components/ui";
 import { api } from "../data/api";
 import { formatMonth, formatPKR, monthKey } from "../lib/dates";
-import { canSubmitPayment } from "../lib/payments";
+import { canSubmitPayment, paymentError } from "../lib/payments";
 import type { QrCode } from "../types";
 
 export function Pay() {
@@ -16,7 +16,6 @@ export function Pay() {
     const [settings, mine, totals, expenses] = await Promise.all([api.getSettings(), api.listMyPayments(user!.uid), api.getMonth(month), api.listExpenses(month)]);
     return { settings, mine, totals, expenses };
   }, [user?.uid]);
-  const [txnId, setTxnId] = useState("");
   const [shot, setShot] = useState<string | undefined>();
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -29,14 +28,14 @@ export function Pay() {
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (txnId.trim().length < 4) return setErr("Enter the transaction ID from your JazzCash/Easypaisa receipt.");
-    if (!user) return;
+    const problem = paymentError(shot);
+    if (problem) return setErr(problem);
+    if (!user || !shot) return;
     setErr(null);
     setSaving(true);
     try {
-      await api.submitPayment({ uid: user.uid, name: user.name, month, amount: settings.monthlyAmount, txnId: txnId.trim(), screenshotUrl: shot });
+      await api.submitPayment({ uid: user.uid, name: user.name, month, amount: settings.monthlyAmount, screenshotUrl: shot });
       toast.ok("Thanks! We'll confirm it soon 🙌");
-      setTxnId("");
       setShot(undefined);
       void data.reload();
     } catch {
@@ -83,16 +82,20 @@ export function Pay() {
 
               <form onSubmit={submit} className="card space-y-4 p-5 animate-fade-up" style={{ animationDelay: "0.1s" }} noValidate>
                 <h2 className="flex items-center gap-2 font-bold"><span className="grid h-6 w-6 place-items-center rounded-full bg-brand text-xs text-white">2</span>Tell us you've paid</h2>
-                <div>
-                  <label className="label" htmlFor="txn">Transaction ID</label>
-                  <input id="txn" className="input" value={txnId} onChange={(e) => setTxnId(e.target.value)} placeholder="e.g. 0123456789" inputMode="text" />
-                </div>
-                <div className="flex flex-wrap items-center gap-3">
-                  <ImageUpload subfolder="receipts" label={shot ? "Change screenshot" : "Attach screenshot (optional)"} onUploaded={setShot} />
-                  {shot && <img src={shot} alt="Receipt" className="h-14 w-10 rounded object-cover animate-zoom-in" />}
-                </div>
+                <p className="text-sm muted">Attach the screenshot of your JazzCash or Easypaisa payment confirmation.</p>
+                {shot ? (
+                  <div className="flex items-center gap-4 rounded-2xl border border-black/5 p-3 animate-zoom-in dark:border-white/10">
+                    <img src={shot} alt="Your payment screenshot" className="h-28 w-20 rounded-lg object-cover" />
+                    <div className="space-y-2">
+                      <p className="flex items-center gap-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400"><Icon name="check" className="h-4 w-4" />Screenshot attached</p>
+                      <ImageUpload subfolder="receipts" label="Change" onUploaded={(u) => { setShot(u); setErr(null); }} />
+                    </div>
+                  </div>
+                ) : (
+                  <ImageUpload subfolder="receipts" label="Upload payment screenshot" className="btn-ghost w-full border-dashed py-8" onUploaded={(u) => { setShot(u); setErr(null); }} />
+                )}
                 {err && <ErrorNote>{err}</ErrorNote>}
-                <button className="btn-primary w-full py-3" disabled={saving}>{saving ? "Submitting…" : "I've paid"}</button>
+                <button className="btn-primary w-full py-3" disabled={saving || !shot}>{saving ? "Submitting…" : "I've paid"}</button>
               </form>
             </>
           )}
@@ -120,7 +123,7 @@ export function Pay() {
               <ul className="mt-3 divide-y divide-black/5 dark:divide-white/5">
                 {mine.map((p) => (
                   <li key={p.id} className="flex items-center justify-between py-2.5 text-sm">
-                    <div><p className="font-semibold">{formatMonth(p.month)}</p><p className="text-xs muted">{formatPKR(p.amount)} · {p.txnId}</p></div>
+                    <div><p className="font-semibold">{formatMonth(p.month)}</p><p className="text-xs muted">{formatPKR(p.amount)}</p></div>
                     <PaymentChip status={p.status} />
                   </li>
                 ))}

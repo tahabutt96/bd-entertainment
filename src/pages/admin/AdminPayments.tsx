@@ -63,10 +63,10 @@ export function AdminPayments() {
                       <Avatar name={p.name} size={36} />
                       <div className="min-w-0">
                         <p className="truncate font-semibold">{p.name}</p>
-                        <p className="text-xs muted">{formatPKR(p.amount)} · Txn <span className="font-mono">{p.txnId}</span></p>
+                        <p className="text-xs muted">{formatPKR(p.amount)} · {new Date(p.createdAt).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</p>
                       </div>
                     </div>
-                    {p.screenshotUrl && <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => setShot(p.screenshotUrl!)}><Icon name="image" className="h-4 w-4" />Receipt</button>}
+                    <button className="group relative h-14 w-11 shrink-0 overflow-hidden rounded-lg ring-1 ring-black/10 dark:ring-white/10" onClick={() => setShot(p.screenshotUrl)} aria-label={`View ${p.name}'s payment screenshot`}><img src={p.screenshotUrl} alt="" className="h-full w-full object-cover transition group-hover:scale-110" /></button>
                     <div className="flex gap-2">
                       <button className="btn-danger px-3 py-1.5" disabled={busy === p.id} onClick={() => review(p, "rejected")}>Reject</button>
                       <button className="btn-primary px-3 py-1.5" disabled={busy === p.id} onClick={() => review(p, "confirmed")}><Icon name="check" className="h-4 w-4" />Confirm</button>
@@ -93,7 +93,7 @@ export function AdminPayments() {
                   d.payments.filter((p) => p.status !== "pending").map((p) => (
                     <div key={p.id} className="flex items-center gap-3 px-4 py-2.5 text-sm">
                       <span className="flex-1 truncate">{p.name}</span>
-                      <span className="font-mono text-xs muted">{p.txnId}</span>
+                      <button className="text-xs muted underline-offset-2 hover:underline" onClick={() => setShot(p.screenshotUrl)}>Screenshot</button>
                       <PaymentChip status={p.status} />
                       <button className="text-xs font-semibold text-brand hover:underline" disabled={busy === p.id} onClick={() => review(p, p.status === "confirmed" ? "rejected" : "confirmed")}>
                         {p.status === "confirmed" ? "Undo" : "Confirm"}

@@ -7,7 +7,7 @@ import { demoApi } from "./demoApi";
 import { firestoreApi } from "./firestoreApi";
 
 export type NewEvent = Omit<EventDoc, "id" | "createdAt" | "createdBy">;
-export type NewPayment = Pick<PaymentDoc, "uid" | "name" | "month" | "amount" | "txnId" | "screenshotUrl">;
+export type NewPayment = Pick<PaymentDoc, "uid" | "name" | "month" | "amount" | "screenshotUrl">;
 
 export interface Api {
   // members

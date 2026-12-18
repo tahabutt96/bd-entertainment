@@ -16,3 +16,8 @@ export function unpaidMembers(users: UserDoc[], payments: PaymentDoc[], month: s
   const covered = new Set(payments.filter((p) => p.month === month && counts(p.status)).map((p) => p.uid));
   return users.filter((u) => u.status === "approved" && !covered.has(u.uid));
 }
+
+/** Validation for the "I've paid" form: a payment screenshot is required. */
+export function paymentError(screenshotUrl: string | undefined): string | null {
+  return screenshotUrl ? null : "Please attach a screenshot of your payment.";
+}
