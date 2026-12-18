@@ -146,3 +146,25 @@ html.theme-transition *::after {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- intro splash ---------- */
+.intro-glow {
+  position: absolute; inset: -20%;
+  background: radial-gradient(circle at 50% 45%, rgb(240 74 54 / 0.22), transparent 45%);
+  animation: intro-glow 1.9s ease-out both;
+}
+.intro-logo { animation: intro-logo 0.8s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.intro-word { animation: intro-word 0.7s 0.25s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.intro-line { animation: intro-line 0.6s 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.intro-tag { animation: intro-tag 0.9s 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.intro-bar { animation: fade-in 0.3s 0.8s both; }
+.intro-bar > span { animation: intro-bar 1s 0.85s ease-in-out both; }
+@keyframes intro-glow { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes intro-logo { from { opacity: 0; transform: scale(0.4) rotate(-25deg); } to { opacity: 1; transform: none; } }
+@keyframes intro-word { from { opacity: 0; transform: translateX(-16px); clip-path: inset(0 100% 0 0); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0); } }
+@keyframes intro-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes intro-tag { from { opacity: 0; letter-spacing: 1em; } to { opacity: 1; letter-spacing: 0.45em; } }
+@keyframes intro-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .intro *, .intro-glow { animation: none !important; }
+}

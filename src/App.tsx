@@ -7,6 +7,7 @@ import { ThemeProvider } from "./theme/ThemeProvider";
 import { Home } from "./pages/Home";
 import { SignIn } from "./pages/SignIn";
 import { Welcome } from "./pages/Welcome";
+import { IntroSplash } from "./components/IntroSplash";
 import { Verify } from "./pages/Verify";
 import { Pending } from "./pages/Pending";
 import { Profile } from "./pages/Profile";
@@ -25,6 +26,7 @@ import { AdminSettings } from "./pages/admin/AdminSettings";
 export function App() {
   return (
     <ThemeProvider>
+      <IntroSplash />
       <AuthProvider>
         <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
