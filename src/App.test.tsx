@@ -2,9 +2,16 @@ import { render, screen } from "@testing-library/react";
 import { App } from "./App";
 
 describe("App (demo mode)", () => {
-  it("boots to the home page without crashing", async () => {
+  beforeEach(() => {
     window.matchMedia = window.matchMedia ?? ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
-    render(<App />);
+    // Newer Chrome returns a Promise from scrollTo; effects must not return it.
+    window.scrollTo = (() => Promise.resolve()) as unknown as typeof window.scrollTo;
+  });
+
+  it("boots to the home page without crashing", async () => {
+    const { unmount } = render(<App />);
     expect(await screen.findByText(/Team fund/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(() => unmount()).not.toThrow();
+    expect(screen.queryByText(/Something went wrong/)).not.toBeInTheDocument();
   });
 });

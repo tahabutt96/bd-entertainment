@@ -55,7 +55,7 @@ export function AdminMembers() {
               {u.uid !== me?.uid && (u.role === "admin"
                 ? <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setRole(u.uid, "member"), "Admin removed")}>Remove admin</button>
                 : <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setRole(u.uid, "admin"), `${u.name.split(" ")[0]} is now an admin`)}>Make admin</button>)}
-              {u.uid !== me?.uid && <button className="btn-danger px-3 py-1.5 text-xs" onClick={() => act(() => api.setStatus(u.uid, "rejected"), "Access removed")}>Remove</button>}
+              {u.uid !== me?.uid && <button className="btn-danger px-3 py-1.5 text-xs" onClick={() => act(async () => { await api.setStatus(u.uid, "rejected"); if (u.role === "admin") await api.setRole(u.uid, "member"); }, "Access removed")}>Remove</button>}
             </Row>
           ))}
         </ul>
