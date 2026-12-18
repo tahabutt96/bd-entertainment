@@ -14,6 +14,7 @@ const now = new Date();
 const thisMonth = monthKey(now);
 const mm = thisMonth.slice(5);
 const pic = (seed: string, w = 1200, h = 800) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+const local = (name: string) => `./local-media/tape-ball-2026/${name}.webp`;
 const daysFromNow = (d: number, hour = 19) => {
   const x = new Date(now);
   x.setDate(x.getDate() + d);
@@ -52,11 +53,23 @@ let events: EventDoc[] = [
     date: daysFromNow(14, 20), location: "Do Darya, Karachi", coverUrl: pic("dinner"), media: [], createdBy: DEMO_UID, createdAt: 2,
   },
   {
-    id: "e3", title: "Cricket Tournament", description: "Dev vs QA vs Design. Tape-ball, 8 overs a side. QA took the trophy this time.",
-    date: daysFromNow(-20, 16), location: "Gymkhana Ground", coverUrl: pic("cricket"),
+    // Real event. Photos live in public/local-media (git-ignored, local preview only).
+    id: "e3", title: "Tape Ball Tournament: Bit-Dev Global vs Sandline Global",
+    description:
+      "Friday night under the lights at Urban Turf: Bit-Dev Global (home) took on Sandline Global (away) in our tape ball tournament, 9 to 11 PM.\n\n" +
+      "🏆 Champions: Strikers (captain Abdul Ahad)\n" +
+      "🏏 Best Batsman: Muhammad Areeb\n" +
+      "🎯 Best Bowler: Shuja Ali\n" +
+      "⭐ Player of the Match: Imran Khan\n\n" +
+      "Thanks to everyone who played and came to support!",
+    date: "2026-12-11T16:00:00.000Z", location: "Urban Turf (indoor cricket), Karachi",
+    coverUrl: local("banner-trophies"),
     media: [
-      { type: "image", url: pic("cricket") }, { type: "image", url: pic("cricket2") }, { type: "image", url: pic("cricket3") },
-      { type: "youtube", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }, { type: "image", url: pic("cricket4") },
+      { type: "image", url: local("banner-trophies") },
+      { type: "image", url: local("champions") },
+      { type: "image", url: local("best-batsman") },
+      { type: "image", url: local("best-bowler") },
+      { type: "image", url: local("player-of-the-match") },
     ],
     createdBy: DEMO_UID, createdAt: 3,
   },
