@@ -18,8 +18,8 @@ export const firebaseConfig = {
 export const COMPANY_DOMAIN = "bit-development.dev";
 
 export const CLOUDINARY = {
-  cloudName: "",
-  uploadPreset: "",
+  cloudName: "mla1nkzk",
+  uploadPreset: "bd_entertainment_uploads",
   folder: "bd-entertainment",
 };
 
