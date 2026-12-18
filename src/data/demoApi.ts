@@ -61,6 +61,12 @@ let events: EventDoc[] = [
       "🏏 Best Batsman: Muhammad Areeb\n" +
       "🎯 Best Bowler: Shuja Ali\n" +
       "⭐ Player of the Match: Imran Khan\n\n" +
+      "Teams\n" +
+      "⚡ Thunder: Altaf bhai (C), Abrar bhai, Momin, Sarim, Shaiq Feroz, Kashif bhai son, Zeeshan, Imran\n" +
+      "🔥 Strikers: Ahad bhai (C), Zain bhai, Ali Raza, Shuja, Jawwad, Fahad, Konain, Noman Ejaz\n" +
+      "🛡️ Warriors: Faheem bhai (C), Areeb, Taha, Nisar, Kashan, Shaheer, Illiyan Shah\n" +
+      "💪 Titans: Noel bhai (C), Owais bhai, Noor bhai, Shawir, Adeel, Daniyal, Ali Hassan, Omer\n" +
+      "Umpire for all matches: Zahid bhai\n\n" +
       "Thanks to everyone who played and came to support!",
     date: "2026-12-11T16:00:00.000Z", location: "Urban Turf (indoor cricket), Karachi",
     coverUrl: local("banner-trophies"),
@@ -89,7 +95,43 @@ let events: EventDoc[] = [
 const rsvps: Record<string, RsvpDoc[]> = {
   e1: users.slice(1, 8).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
   e2: users.slice(2, 12).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
-  e3: users.slice(0, 11).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
+  // Real attendance for the Dec 11 tape ball tournament.
+  e3: [
+    "Altaf bhai",
+    "Abrar bhai",
+    "Momin",
+    "Sarim",
+    "Shaiq Feroz",
+    "Kashif bhai son",
+    "Zeeshan",
+    "Imran",
+    "Ahad bhai",
+    "Zain bhai",
+    "Ali Raza",
+    "Shuja",
+    "Jawwad",
+    "Fahad",
+    "Konain",
+    "Noman Ejaz",
+    "Faheem bhai",
+    "Areeb",
+    "Taha",
+    "Nisar",
+    "Kashan",
+    "Shaheer",
+    "Illiyan Shah",
+    "Noel bhai",
+    "Owais bhai",
+    "Noor bhai",
+    "Shawir",
+    "Adeel",
+    "Daniyal",
+    "Ali Hassan",
+    "Omer",
+    "Zahid bhai",
+    "Umair",
+    "Madni",
+  ].map((name, i): RsvpDoc => ({ uid: `tb${i}`, name, status: "going" })),
   e4: users.slice(3, 10).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
   e5: users.map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
 };
