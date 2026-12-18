@@ -1,0 +1,198 @@
+/**
+ * In-memory sample data used while Firebase isn't configured (DEMO mode).
+ * Nothing here is saved; a page refresh resets it.
+ */
+import { DEFAULT_MONTHLY_AMOUNT, DEFAULT_QR_CODES } from "../config";
+import { addMonths, monthKey } from "../lib/dates";
+import { paymentTotalDelta } from "../lib/payments";
+import type { Api } from "./api";
+import type { EventDoc, ExpenseDoc, IdeaDoc, MonthDoc, PaymentDoc, RsvpDoc, SettingsDoc, UserDoc } from "../types";
+
+export const DEMO_UID = "demo-admin";
+
+const now = new Date();
+const thisMonth = monthKey(now);
+const mm = thisMonth.slice(5);
+const pic = (seed: string, w = 1200, h = 800) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
+const daysFromNow = (d: number, hour = 19) => {
+  const x = new Date(now);
+  x.setDate(x.getDate() + d);
+  x.setHours(hour, 0, 0, 0);
+  return x.toISOString();
+};
+
+const names = [
+  "Ayesha Khan", "Bilal Ahmed", "Hamza Siddiqui", "Fatima Noor", "Usman Tariq", "Sana Malik", "Zain Raza",
+  "Hira Shah", "Omar Farooq", "Maryam Iqbal", "Ali Hassan", "Rabia Yousuf",
+];
+
+let users: UserDoc[] = [
+  { uid: DEMO_UID, name: "Demo Admin", email: "admin@bit-development.dev", role: "admin", status: "approved", birthday: `${mm}-24`, createdAt: 1 },
+  ...names.map((name, i): UserDoc => ({
+    uid: `u${i}`,
+    name,
+    email: name.toLowerCase().replace(" ", ".") + "@bit-development.dev",
+    photoUrl: undefined,
+    role: "member",
+    status: "approved",
+    birthday: i === 1 ? `${mm}-21` : i === 4 ? `${mm}-28` : `0${(i % 9) + 1}-1${i % 9}`,
+    createdAt: 2 + i,
+  })),
+  { uid: "g1", name: "Kamran Ali", email: "kamran.ali@gmail.com", role: "member", status: "pending", createdAt: 50 },
+];
+const dobs: Record<string, string> = { [DEMO_UID]: `1996-${mm}-24` };
+
+let events: EventDoc[] = [
+  {
+    id: "e1", title: "Friday Futsal Night", description: "5-a-side futsal at the indoor arena. Teams are picked on the spot. Bring sports shoes and water!",
+    date: daysFromNow(6, 20), location: "Kokan Ground, PECHS", coverUrl: pic("futsal"), media: [], createdBy: DEMO_UID, createdAt: 1,
+  },
+  {
+    id: "e2", title: "Year-End Dinner", description: "Celebrating 2026 together: dinner, awards and a few surprises.",
+    date: daysFromNow(14, 20), location: "Do Darya, Karachi", coverUrl: pic("dinner"), media: [], createdBy: DEMO_UID, createdAt: 2,
+  },
+  {
+    id: "e3", title: "Cricket Tournament", description: "Dev vs QA vs Design. Tape-ball, 8 overs a side. QA took the trophy this time.",
+    date: daysFromNow(-20, 16), location: "Gymkhana Ground", coverUrl: pic("cricket"),
+    media: [
+      { type: "image", url: pic("cricket") }, { type: "image", url: pic("cricket2") }, { type: "image", url: pic("cricket3") },
+      { type: "youtube", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" }, { type: "image", url: pic("cricket4") },
+    ],
+    createdBy: DEMO_UID, createdAt: 3,
+  },
+  {
+    id: "e4", title: "Bowling & Burgers", description: "Strikes, gutters and way too many fries.",
+    date: daysFromNow(-55, 19), location: "Arena, Karsaz", coverUrl: pic("bowling"),
+    media: [{ type: "image", url: pic("bowling") }, { type: "image", url: pic("bowling2") }, { type: "image", url: pic("burger") }],
+    createdBy: DEMO_UID, createdAt: 4,
+  },
+  {
+    id: "e5", title: "Iftar Get-together", description: "Office iftar with the whole team.",
+    date: daysFromNow(-240, 18), location: "Bit-Dev Office", coverUrl: pic("iftar"),
+    media: [{ type: "image", url: pic("iftar") }, { type: "image", url: pic("iftar2") }], createdBy: DEMO_UID, createdAt: 5,
+  },
+];
+
+const rsvps: Record<string, RsvpDoc[]> = {
+  e1: users.slice(1, 8).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
+  e2: users.slice(2, 12).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
+  e3: users.slice(0, 11).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
+  e4: users.slice(3, 10).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
+  e5: users.map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
+};
+
+let settings: SettingsDoc = { monthlyAmount: DEFAULT_MONTHLY_AMOUNT, qrCodes: DEFAULT_QR_CODES };
+
+let payments: PaymentDoc[] = [
+  ...users.slice(1, 8).map((u, i): PaymentDoc => ({
+    id: `p${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, txnId: `JC${48210 + i}`, status: "confirmed", createdAt: 10 + i,
+  })),
+  ...users.slice(8, 10).map((u, i): PaymentDoc => ({
+    id: `pp${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, txnId: `EP${77310 + i}`, status: "pending", createdAt: 30 + i,
+    screenshotUrl: pic(`receipt${i}`, 400, 700),
+  })),
+  { id: "pm1", uid: DEMO_UID, name: "Demo Admin", month: addMonths(thisMonth, -1), amount: 200, txnId: "JC40001", status: "confirmed", createdAt: 5 },
+];
+
+const months: Record<string, MonthDoc> = {
+  [thisMonth]: { collected: 1400, spent: 0 },
+  [addMonths(thisMonth, -1)]: { collected: 8600, spent: 7200 },
+  [addMonths(thisMonth, -2)]: { collected: 8400, spent: 6500 },
+};
+
+let expenses: ExpenseDoc[] = [
+  { id: "x1", month: addMonths(thisMonth, -1), amount: 7200, note: "Cricket ground booking + refreshments", eventId: "e3", createdAt: 1 },
+];
+
+let ideas: IdeaDoc[] = [
+  { id: "i1", title: "Paintball day", description: "Teams by department, loser buys chai.", createdBy: "u2", createdByName: "Hamza Siddiqui", voters: ["u1", "u3", "u4", "u5", "u6"], createdAt: 3 },
+  { id: "i2", title: "Monthly FIFA tournament", description: "PS5 in the meeting room on the last Friday.", createdBy: "u4", createdByName: "Usman Tariq", voters: ["u1", "u2", DEMO_UID], createdAt: 5 },
+  { id: "i3", title: "Beach trip to Hawksbay", description: "Early morning, breakfast by the sea.", createdBy: "u3", createdByName: "Fatima Noor", voters: ["u5"], createdAt: 7 },
+];
+
+const wait = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(structuredClone(v)), 250));
+const bump = (m: string, k: keyof MonthDoc, n: number) => {
+  months[m] = months[m] ?? { collected: 0, spent: 0 };
+  months[m][k] += n;
+};
+let seq = 100;
+
+export const demoApi: Api = {
+  getUser: async (uid) => wait(users.find((u) => u.uid === uid) ?? null),
+  async createUser(user, dob) {
+    users = [...users.filter((u) => u.uid !== user.uid), user];
+    dobs[user.uid] = dob;
+  },
+  async updateProfile(uid, patch, dob) {
+    users = users.map((u) => (u.uid === uid ? { ...u, ...patch } : u));
+    dobs[uid] = dob;
+  },
+  getDob: async (uid) => wait(dobs[uid] ?? null),
+  listUsers: async () => wait([...users].sort((a, b) => a.name.localeCompare(b.name))),
+  async setRole(uid, role) {
+    users = users.map((u) => (u.uid === uid ? { ...u, role } : u));
+  },
+  async setStatus(uid, status) {
+    users = users.map((u) => (u.uid === uid ? { ...u, status } : u));
+  },
+
+  listEvents: async () => wait(events),
+  getEvent: async (id) => wait(events.find((e) => e.id === id) ?? null),
+  async createEvent(e, by) {
+    const id = `e${++seq}`;
+    events = [...events, { ...e, id, createdBy: by, createdAt: Date.now() }];
+    return id;
+  },
+  async updateEvent(id, e) {
+    events = events.map((x) => (x.id === id ? { ...x, ...e } : x));
+  },
+  async deleteEvent(id) {
+    events = events.filter((e) => e.id !== id);
+  },
+  listRsvps: async (id) => wait(rsvps[id] ?? []),
+  async setRsvp(id, r) {
+    rsvps[id] = [...(rsvps[id] ?? []).filter((x) => x.uid !== r.uid), r];
+  },
+
+  getSettings: async () => wait(settings),
+  async saveSettings(s) {
+    settings = s;
+  },
+
+  listMyPayments: async (uid) => wait(payments.filter((p) => p.uid === uid).sort((a, b) => b.createdAt - a.createdAt)),
+  listPaymentsForMonth: async (m) => wait(payments.filter((p) => p.month === m).sort((a, b) => b.createdAt - a.createdAt)),
+  async submitPayment(p) {
+    payments = [...payments, { ...p, id: `p${++seq}`, status: "pending", createdAt: Date.now() }];
+  },
+  async reviewPayment(id, status, by) {
+    const p = payments.find((x) => x.id === id);
+    if (!p) throw new Error("Payment not found");
+    const delta = paymentTotalDelta(p.status, status, p.amount);
+    payments = payments.map((x) => (x.id === id ? { ...x, status, reviewedBy: by } : x));
+    if (delta) bump(p.month, "collected", delta);
+  },
+  getMonth: async (m) => wait(months[m] ?? { collected: 0, spent: 0 }),
+  listMonths: async (y) => wait(Object.fromEntries(Object.entries(months).filter(([k]) => k.startsWith(`${y}-`)))),
+  listExpenses: async (m) => wait(expenses.filter((e) => e.month === m)),
+  async addExpense(e) {
+    expenses = [...expenses, { ...e, id: `x${++seq}`, createdAt: Date.now() }];
+    bump(e.month, "spent", e.amount);
+  },
+  async deleteExpense(id) {
+    const e = expenses.find((x) => x.id === id);
+    if (!e) return;
+    expenses = expenses.filter((x) => x.id !== id);
+    bump(e.month, "spent", -e.amount);
+  },
+
+  listIdeas: async () => wait(ideas),
+  async addIdea(i) {
+    ideas = [...ideas, { ...i, id: `i${++seq}`, voters: [], createdAt: Date.now() }];
+  },
+  async setVote(id, uid, on) {
+    ideas = ideas.map((i) => (i.id === id ? { ...i, voters: on ? [...new Set([...i.voters, uid])] : i.voters.filter((v) => v !== uid) } : i));
+  },
+  async deleteIdea(id) {
+    ideas = ideas.filter((i) => i.id !== id);
+  },
+};
