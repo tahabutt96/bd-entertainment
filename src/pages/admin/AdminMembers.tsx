@@ -1,6 +1,7 @@
 import { useAuth } from "../../auth/AuthProvider";
 import { Avatar, Empty, toast, useAsync } from "../../components/ui";
 import { api } from "../../data/api";
+import { BusyButton, useBusy } from "../../components/busy";
 import type { UserDoc } from "../../types";
 
 export function AdminMembers() {
@@ -10,15 +11,21 @@ export function AdminMembers() {
   const members = data?.filter((u) => u.status === "approved") ?? [];
   const rejected = data?.filter((u) => u.status === "rejected") ?? [];
 
-  async function act(fn: () => Promise<void>, msg: string) {
-    try {
-      await fn();
-      toast.ok(msg);
-      await reload();
-    } catch {
-      toast.err("Couldn't update. Try again.");
-    }
+  const { busy, run } = useBusy();
+
+  // One action at a time: repeat clicks are ignored until the change is saved.
+  function act(key: string, fn: () => Promise<void>, msg: string) {
+    return run(key, async () => {
+      try {
+        await fn();
+        toast.ok(msg);
+        await reload();
+      } catch {
+        toast.err("Couldn't update. Try again.");
+      }
+    }).catch(() => {});
   }
+  const btn = (key: string) => ({ busy: busy === key, disabled: busy !== null });
 
   const Row = ({ u, children }: { u: UserDoc; children: React.ReactNode }) => (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -40,8 +47,8 @@ export function AdminMembers() {
           <ul className="card divide-y divide-black/5 dark:divide-white/5 ring-2 ring-amber-400/40">
             {pending.map((u) => (
               <Row key={u.uid} u={u}>
-                <button className="btn-danger px-3 py-1.5" onClick={() => act(() => api.setStatus(u.uid, "rejected"), "Request declined")}>Decline</button>
-                <button className="btn-primary px-3 py-1.5" onClick={() => act(() => api.setStatus(u.uid, "approved"), `${u.name.split(" ")[0]} approved`)}>Approve</button>
+                <BusyButton {...btn(`decline:${u.uid}`)} className="btn-danger px-3 py-1.5" onClick={() => act(`decline:${u.uid}`, () => api.setStatus(u.uid, "rejected"), "Request declined")}>Decline</BusyButton>
+                <BusyButton {...btn(`approve:${u.uid}`)} className="btn-primary px-3 py-1.5" onClick={() => act(`approve:${u.uid}`, () => api.setStatus(u.uid, "approved"), `${u.name.split(" ")[0]} approved`)}>Approve</BusyButton>
               </Row>
             ))}
           </ul>
@@ -53,9 +60,9 @@ export function AdminMembers() {
           {members.map((u) => (
             <Row key={u.uid} u={u}>
               {u.uid !== me?.uid && (u.role === "admin"
-                ? <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setRole(u.uid, "member"), "Admin removed")}>Remove admin</button>
-                : <button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setRole(u.uid, "admin"), `${u.name.split(" ")[0]} is now an admin`)}>Make admin</button>)}
-              {u.uid !== me?.uid && <button className="btn-danger px-3 py-1.5 text-xs" onClick={() => act(async () => { await api.setStatus(u.uid, "rejected"); if (u.role === "admin") await api.setRole(u.uid, "member"); }, "Access removed")}>Remove</button>}
+                ? <BusyButton {...btn(`demote:${u.uid}`)} className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(`demote:${u.uid}`, () => api.setRole(u.uid, "member"), "Admin removed")}>Remove admin</BusyButton>
+                : <BusyButton {...btn(`promote:${u.uid}`)} className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(`promote:${u.uid}`, () => api.setRole(u.uid, "admin"), `${u.name.split(" ")[0]} is now an admin`)}>Make admin</BusyButton>)}
+              {u.uid !== me?.uid && <BusyButton {...btn(`remove:${u.uid}`)} className="btn-danger px-3 py-1.5 text-xs" onClick={() => act(`remove:${u.uid}`, async () => { await api.setStatus(u.uid, "rejected"); if (u.role === "admin") await api.setRole(u.uid, "member"); }, "Access removed")}>Remove</BusyButton>}
             </Row>
           ))}
         </ul>
@@ -65,7 +72,7 @@ export function AdminMembers() {
           <h2 className="mb-2 font-bold muted">Declined / removed</h2>
           <ul className="card divide-y divide-black/5 opacity-80 dark:divide-white/5">
             {rejected.map((u) => (
-              <Row key={u.uid} u={u}><button className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(() => api.setStatus(u.uid, "approved"), "Access restored")}>Restore</button></Row>
+              <Row key={u.uid} u={u}><BusyButton {...btn(`restore:${u.uid}`)} className="btn-ghost px-3 py-1.5 text-xs" onClick={() => act(`restore:${u.uid}`, () => api.setStatus(u.uid, "approved"), "Access restored")}>Restore</BusyButton></Row>
             ))}
           </ul>
         </section>

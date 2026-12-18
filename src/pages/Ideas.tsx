@@ -5,6 +5,7 @@ import { Empty, ErrorNote, Modal, PageHeader, toast, useAsync } from "../compone
 import { api } from "../data/api";
 import { sortIdeas } from "../lib/ideas";
 import type { IdeaDoc } from "../types";
+import { BusyButton, useBusy } from "../components/busy";
 
 export function Ideas() {
   const { user, isAdmin } = useAuth();
@@ -16,9 +17,12 @@ export function Ideas() {
   const [popped, setPopped] = useState<string | null>(null);
   const ideas = sortIdeas(data ?? []);
 
+  const { busy, run } = useBusy();
+
   async function vote(i: IdeaDoc) {
-    if (!user) return;
+    if (!user || busy) return;
     const on = !i.voters.includes(user.uid);
+    await run(`vote:${i.id}`, async () => {
     setPopped(on ? i.id : null);
     setData((data ?? []).map((x) => (x.id === i.id ? { ...x, voters: on ? [...x.voters, user.uid] : x.voters.filter((v) => v !== user.uid) } : x)));
     try {
@@ -27,12 +31,14 @@ export function Ideas() {
       toast.err("Couldn't save your vote");
       void reload();
     }
+    });
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (title.trim().length < 3) return setErr("Give your idea a short title.");
     if (!user) return;
+    await run("post", async () => {
     try {
       await api.addIdea({ title: title.trim(), description: desc.trim(), createdBy: user.uid, createdByName: user.name });
       setOpen(false);
@@ -44,6 +50,7 @@ export function Ideas() {
     } catch {
       setErr("Couldn't post. Try again.");
     }
+    });
   }
 
   return (
@@ -71,7 +78,7 @@ export function Ideas() {
                   <p className="mt-2 text-xs muted">Suggested by {i.createdByName}</p>
                 </div>
                 {(isAdmin || i.createdBy === user?.uid) && (
-                  <button className="icon-btn h-8 w-8 text-zinc-400 hover:text-red-500" aria-label="Delete idea" onClick={async () => { await api.deleteIdea(i.id); toast.ok("Idea removed"); void reload(); }}>
+                  <button className="icon-btn h-8 w-8 text-zinc-400 hover:text-red-500" aria-label="Delete idea" disabled={busy !== null} onClick={() => run(`del:${i.id}`, async () => { try { await api.deleteIdea(i.id); toast.ok("Idea removed"); await reload(); } catch { toast.err("Couldn't delete. Try again."); } })}>
                     <Icon name="trash" className="h-4 w-4" />
                   </button>
                 )}
@@ -86,7 +93,7 @@ export function Ideas() {
           <div><label className="label" htmlFor="it">Idea</label><input id="it" className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Go-karting at Dolmen Mall" maxLength={80} /></div>
           <div><label className="label" htmlFor="id">Details (optional)</label><textarea id="id" className="input" rows={3} value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="Why it'd be fun, rough cost, best day…" maxLength={400} /></div>
           {err && <ErrorNote>{err}</ErrorNote>}
-          <button className="btn-primary w-full py-3">Post idea</button>
+          <BusyButton className="btn-primary w-full py-3" busy={busy === "post"}>{busy === "post" ? "Posting…" : "Post idea"}</BusyButton>
         </form>
       </Modal>
     </div>

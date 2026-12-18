@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Avatar, ErrorNote } from "./ui";
 import { ImageUpload } from "./ImageUpload";
+import { BusyButton, useBusy } from "./busy";
 
 export interface ProfileValues {
   name: string;
@@ -24,21 +25,21 @@ export function ProfileForm({
 }: { initial: ProfileValues; email: string; submitLabel: string; onSubmit: (v: ProfileValues) => Promise<void>; dobOptional?: boolean }) {
   const [v, setV] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy, run } = useBusy();
+  const saving = busy !== null;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     const problem = validateProfile(v, { dobOptional });
     setErr(problem);
     if (problem) return;
-    setSaving(true);
+    await run("save", async () => {
     try {
       await onSubmit({ ...v, name: v.name.trim() });
     } catch {
       setErr("Couldn't save. Please try again.");
-    } finally {
-      setSaving(false);
     }
+    });
   }
 
   return (
@@ -66,7 +67,7 @@ export function ProfileForm({
         <p className="mt-1.5 text-xs muted">Teammates only see the day and month, so we can celebrate you 🎂</p>
       </div>
       {err && <ErrorNote>{err}</ErrorNote>}
-      <button className="btn-primary w-full py-3" disabled={saving}>{saving ? "Saving…" : submitLabel}</button>
+      <BusyButton className="btn-primary w-full py-3" busy={saving}>{saving ? "Saving…" : submitLabel}</BusyButton>
     </form>
   );
 }

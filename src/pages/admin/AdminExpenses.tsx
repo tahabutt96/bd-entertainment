@@ -4,6 +4,7 @@ import { MonthPicker } from "../../components/MonthPicker";
 import { Empty, ErrorNote, Stat, toast, useAsync } from "../../components/ui";
 import { api } from "../../data/api";
 import { formatPKR, monthKey } from "../../lib/dates";
+import { BusyButton, useBusy } from "../../components/busy";
 
 export function AdminExpenses() {
   const [month, setMonth] = useState(monthKey());
@@ -15,7 +16,8 @@ export function AdminExpenses() {
   const [note, setNote] = useState("");
   const [eventId, setEventId] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy, run } = useBusy();
+  const saving = busy !== null;
 
   async function add(e: FormEvent) {
     e.preventDefault();
@@ -23,7 +25,7 @@ export function AdminExpenses() {
     if (!Number.isFinite(n) || n <= 0) return setErr("Enter an amount in PKR.");
     if (!note.trim()) return setErr("What was it for?");
     setErr(null);
-    setSaving(true);
+    await run("save", async () => {
     try {
       await api.addExpense({ month, amount: Math.round(n), note: note.trim(), ...(eventId ? { eventId } : {}) });
       setAmount("");
@@ -33,9 +35,8 @@ export function AdminExpenses() {
       await data.reload();
     } catch {
       setErr("Couldn't save. Try again.");
-    } finally {
-      setSaving(false);
     }
+    });
   }
 
   const d = data.data;
@@ -59,7 +60,7 @@ export function AdminExpenses() {
             {d?.events.map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
           </select>
         </div>
-        <button className="btn-primary" disabled={saving}><Icon name="plus" className="h-4 w-4" />Add</button>
+        <BusyButton className="btn-primary" busy={busy === "save"} disabled={saving}>{busy !== "save" && <Icon name="plus" className="h-4 w-4" />}Add</BusyButton>
         {err && <div className="sm:col-span-4"><ErrorNote>{err}</ErrorNote></div>}
       </form>
       {!d ? <div className="skeleton h-40" /> : d.expenses.length === 0 ? <Empty icon="receipt" title="No expenses this month" /> : (
@@ -68,7 +69,7 @@ export function AdminExpenses() {
             <li key={x.id} className="flex items-center gap-3 px-4 py-3 animate-fade-in">
               <div className="flex-1"><p className="font-medium">{x.note}</p>{x.eventId && <p className="text-xs muted">{d.events.find((e) => e.id === x.eventId)?.title}</p>}</div>
               <span className="font-semibold">{formatPKR(x.amount)}</span>
-              <button className="icon-btn text-red-500" aria-label="Delete expense" onClick={async () => { await api.deleteExpense(x.id); toast.ok("Expense removed"); void data.reload(); }}><Icon name="trash" className="h-4 w-4" /></button>
+              <BusyButton className="icon-btn text-red-500" aria-label="Delete expense" busy={busy === `del:${x.id}`} disabled={saving} onClick={() => run(`del:${x.id}`, async () => { try { await api.deleteExpense(x.id); toast.ok("Expense removed"); await data.reload(); } catch { toast.err("Couldn't delete. Try again."); } })}>{busy !== `del:${x.id}` && <Icon name="trash" className="h-4 w-4" />}</BusyButton>
             </li>
           ))}
         </ul>

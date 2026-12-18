@@ -8,6 +8,7 @@ import { api } from "../data/api";
 import { formatMonth, formatPKR, monthKey } from "../lib/dates";
 import { canSubmitPayment, paymentError } from "../lib/payments";
 import type { QrCode } from "../types";
+import { BusyButton, useBusy } from "../components/busy";
 
 export function Pay() {
   const { user } = useAuth();
@@ -18,7 +19,8 @@ export function Pay() {
   }, [user?.uid]);
   const [shot, setShot] = useState<string | undefined>();
   const [err, setErr] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy, run } = useBusy();
+  const saving = busy !== null;
   const [zoom, setZoom] = useState<QrCode | null>(null);
 
   if (data.loading || !data.data) return <div className="space-y-4"><div className="skeleton h-10 w-60" /><div className="skeleton h-96" /></div>;
@@ -32,7 +34,7 @@ export function Pay() {
     if (problem) return setErr(problem);
     if (!user || !shot) return;
     setErr(null);
-    setSaving(true);
+    await run("save", async () => {
     try {
       await api.submitPayment({ uid: user.uid, name: user.name, month, amount: settings.monthlyAmount, screenshotUrl: shot });
       toast.ok("Thanks! We'll confirm it soon 🙌");
@@ -40,9 +42,8 @@ export function Pay() {
       void data.reload();
     } catch {
       setErr("Couldn't submit. Please try again.");
-    } finally {
-      setSaving(false);
     }
+    });
   }
 
   return (
@@ -95,7 +96,7 @@ export function Pay() {
                   <ImageUpload subfolder="receipts" label="Upload payment screenshot" className="btn-ghost w-full border-dashed py-8" onUploaded={(u) => { setShot(u); setErr(null); }} />
                 )}
                 {err && <ErrorNote>{err}</ErrorNote>}
-                <button className="btn-primary w-full py-3" disabled={saving || !shot}>{saving ? "Submitting…" : "I've paid"}</button>
+                <BusyButton className="btn-primary w-full py-3" busy={saving} disabled={!shot}>{saving ? "Submitting…" : "I've paid"}</BusyButton>
               </form>
             </>
           )}

@@ -8,12 +8,14 @@ import { api } from "../data/api";
 import { sized } from "../lib/cloudinary";
 import { formatDate, formatTime } from "../lib/dates";
 import type { RsvpStatus } from "../types";
+import { BusyButton, useBusy } from "../components/busy";
 
 export function EventDetail() {
   const { id = "" } = useParams();
   const { user, isAdmin } = useAuth();
   const ev = useAsync(() => api.getEvent(id), [id]);
   const rs = useAsync(() => api.listRsvps(id), [id]);
+  const { busy, run } = useBusy();
 
   if (ev.loading) return <div className="space-y-4"><div className="skeleton h-72" /><div className="skeleton h-8 w-1/2" /></div>;
   const e = ev.data;
@@ -24,7 +26,8 @@ export function EventDetail() {
   const mine = rs.data?.find((r) => r.uid === user?.uid)?.status;
 
   async function rsvp(status: RsvpStatus) {
-    if (!user) return;
+    if (!user || status === mine) return;
+    await run(status, async () => {
     const me = { uid: user.uid, name: user.name, photoUrl: user.photoUrl, status };
     rs.setData([...(rs.data ?? []).filter((r) => r.uid !== user.uid), me]);
     try {
@@ -34,6 +37,7 @@ export function EventDetail() {
       toast.err("Couldn't save your RSVP");
       void rs.reload();
     }
+    });
   }
 
   return (
@@ -71,12 +75,12 @@ export function EventDetail() {
             <div className="card p-5 animate-fade-up">
               <h2 className="font-bold">Are you coming?</h2>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                <button onClick={() => rsvp("going")} className={mine === "going" ? "btn-primary" : "btn-ghost"} aria-pressed={mine === "going"}>
-                  <Icon name="check" className={`h-4 w-4 ${mine === "going" ? "animate-pop" : ""}`} />Going
-                </button>
-                <button onClick={() => rsvp("not_going")} className={mine === "not_going" ? "btn bg-ink text-white dark:bg-white dark:text-ink" : "btn-ghost"} aria-pressed={mine === "not_going"}>
+                <BusyButton busy={busy === "going"} disabled={busy !== null} onClick={() => rsvp("going")} className={mine === "going" ? "btn-primary" : "btn-ghost"} aria-pressed={mine === "going"}>
+                  {busy !== "going" && <Icon name="check" className={`h-4 w-4 ${mine === "going" ? "animate-pop" : ""}`} />}Going
+                </BusyButton>
+                <BusyButton busy={busy === "not_going"} disabled={busy !== null} onClick={() => rsvp("not_going")} className={mine === "not_going" ? "btn bg-ink text-white dark:bg-white dark:text-ink" : "btn-ghost"} aria-pressed={mine === "not_going"}>
                   Can't make it
-                </button>
+                </BusyButton>
               </div>
             </div>
           )}

@@ -9,6 +9,7 @@ import { formatDate } from "../../lib/dates";
 import { splitEvents } from "../../lib/events";
 import { youtubeId, youtubeThumb } from "../../lib/youtube";
 import type { EventDoc } from "../../types";
+import { BusyButton, useBusy } from "../../components/busy";
 
 const blank: NewEvent = { title: "", description: "", date: "", location: "", coverUrl: undefined, media: [] };
 
@@ -31,7 +32,8 @@ function EventForm({ initial, onDone }: { initial: EventDoc | null; onDone: () =
   const [e, setE] = useState<NewEvent>(initial ? { title: initial.title, description: initial.description, date: initial.date, location: initial.location, coverUrl: initial.coverUrl, media: initial.media } : blank);
   const [yt, setYt] = useState("");
   const [err, setErr] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy, run } = useBusy();
+  const saving = busy !== null;
 
   const addYoutube = () => {
     if (!youtubeId(yt)) return setErr("Not a YouTube link");
@@ -45,9 +47,9 @@ function EventForm({ initial, onDone }: { initial: EventDoc | null; onDone: () =
     const problem = validateEvent(e);
     setErr(problem);
     if (problem || !user) return;
-    setSaving(true);
     const clean: NewEvent = { ...e, title: e.title.trim(), location: e.location.trim(), description: e.description.trim() };
     if (!clean.coverUrl) delete clean.coverUrl;
+    await run("save", async () => {
     try {
       if (initial) await api.updateEvent(initial.id, clean);
       else await api.createEvent(clean, user.uid);
@@ -55,9 +57,8 @@ function EventForm({ initial, onDone }: { initial: EventDoc | null; onDone: () =
       onDone();
     } catch {
       setErr("Couldn't save. Please try again.");
-    } finally {
-      setSaving(false);
     }
+    });
   }
 
   return (
@@ -118,7 +119,7 @@ function EventForm({ initial, onDone }: { initial: EventDoc | null; onDone: () =
       </div>
 
       {err && <ErrorNote>{err}</ErrorNote>}
-      <button className="btn-primary w-full py-3" disabled={saving}>{saving ? "Saving…" : initial ? "Save changes" : "Create event"}</button>
+      <BusyButton className="btn-primary w-full py-3" busy={saving}>{saving ? "Saving…" : initial ? "Save changes" : "Create event"}</BusyButton>
     </form>
   );
 }
@@ -127,6 +128,7 @@ export function AdminEvents() {
   const { data, loading, reload } = useAsync(() => api.listEvents());
   const [editing, setEditing] = useState<EventDoc | null | "new">(null);
   const [confirmDel, setConfirmDel] = useState<EventDoc | null>(null);
+  const del = useBusy();
   const { upcoming, past } = splitEvents(data ?? []);
 
   const Row = ({ e }: { e: EventDoc }) => (
@@ -165,12 +167,16 @@ export function AdminEvents() {
         <p className="muted">"{confirmDel?.title}" and its gallery links will be removed from the site. Photos stay in Cloudinary.</p>
         <div className="mt-5 flex justify-end gap-2">
           <button className="btn-ghost" onClick={() => setConfirmDel(null)}>Cancel</button>
-          <button className="btn bg-red-600 text-white hover:bg-red-700" onClick={async () => {
-            await api.deleteEvent(confirmDel!.id);
-            setConfirmDel(null);
-            toast.ok("Event deleted");
-            void reload();
-          }}>Delete</button>
+          <BusyButton className="btn bg-red-600 text-white hover:bg-red-700" busy={del.busy !== null} onClick={() => del.run("delete", async () => {
+            try {
+              await api.deleteEvent(confirmDel!.id);
+              setConfirmDel(null);
+              toast.ok("Event deleted");
+              void reload();
+            } catch {
+              toast.err("Couldn't delete. Try again.");
+            }
+          })}>{del.busy ? "Deleting…" : "Delete"}</BusyButton>
         </div>
       </Modal>
     </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { BusyButton, useBusy } from "../../components/busy";
 import { useAuth } from "../../auth/AuthProvider";
 import { Icon } from "../../components/Icon";
 import { MonthPicker } from "../../components/MonthPicker";
@@ -13,23 +14,22 @@ export function AdminPayments() {
   const { user } = useAuth();
   const [month, setMonth] = useState(monthKey());
   const [shot, setShot] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  const { busy, run } = useBusy();
   const data = useAsync(async () => {
     const [payments, users, totals] = await Promise.all([api.listPaymentsForMonth(month), api.listUsers(), api.getMonth(month)]);
     return { payments, users, totals };
   }, [month]);
 
   async function review(p: PaymentDoc, status: PaymentStatus) {
-    setBusy(p.id);
+    await run(`${status}:${p.id}`, async () => {
     try {
       await api.reviewPayment(p.id, status, user!.uid);
       toast.ok(status === "confirmed" ? `${p.name.split(" ")[0]}'s payment confirmed` : "Marked as rejected");
       await data.reload();
     } catch {
       toast.err("Couldn't update. Try again.");
-    } finally {
-      setBusy(null);
     }
+    });
   }
 
   const d = data.data;
@@ -68,8 +68,8 @@ export function AdminPayments() {
                     </div>
                     <button className="group relative h-14 w-11 shrink-0 overflow-hidden rounded-lg ring-1 ring-black/10 dark:ring-white/10" onClick={() => setShot(p.screenshotUrl)} aria-label={`View ${p.name}'s payment screenshot`}><img src={p.screenshotUrl} alt="" className="h-full w-full object-cover transition group-hover:scale-110" /></button>
                     <div className="flex gap-2">
-                      <button className="btn-danger px-3 py-1.5" disabled={busy === p.id} onClick={() => review(p, "rejected")}>Reject</button>
-                      <button className="btn-primary px-3 py-1.5" disabled={busy === p.id} onClick={() => review(p, "confirmed")}><Icon name="check" className="h-4 w-4" />Confirm</button>
+                      <BusyButton className="btn-danger px-3 py-1.5" busy={busy === `rejected:${p.id}`} disabled={busy !== null} onClick={() => review(p, "rejected")}>Reject</BusyButton>
+                      <BusyButton className="btn-primary px-3 py-1.5" busy={busy === `confirmed:${p.id}`} disabled={busy !== null} onClick={() => review(p, "confirmed")}>{busy !== `confirmed:${p.id}` && <Icon name="check" className="h-4 w-4" />}Confirm</BusyButton>
                     </div>
                   </li>
                 ))}
@@ -95,9 +95,9 @@ export function AdminPayments() {
                       <span className="min-w-0 flex-1 truncate">{p.name}</span>
                       <button className="text-xs muted underline-offset-2 hover:underline" onClick={() => setShot(p.screenshotUrl)}>Screenshot</button>
                       <PaymentChip status={p.status} />
-                      <button className="text-xs font-semibold text-brand hover:underline" disabled={busy === p.id} onClick={() => review(p, p.status === "confirmed" ? "rejected" : "confirmed")}>
+                      <BusyButton className="inline-flex items-center gap-1 text-xs font-semibold text-brand hover:underline" busy={busy?.endsWith(`:${p.id}`) ?? false} disabled={busy !== null} onClick={() => review(p, p.status === "confirmed" ? "rejected" : "confirmed")}>
                         {p.status === "confirmed" ? "Undo" : "Confirm"}
-                      </button>
+                      </BusyButton>
                     </div>
                   ))}
               </div>

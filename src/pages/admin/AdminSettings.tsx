@@ -4,12 +4,14 @@ import { ImageUpload } from "../../components/ImageUpload";
 import { ErrorNote, toast, useAsync } from "../../components/ui";
 import { api } from "../../data/api";
 import type { SettingsDoc } from "../../types";
+import { BusyButton, useBusy } from "../../components/busy";
 
 export function AdminSettings() {
   const { data } = useAsync(() => api.getSettings());
   const [s, setS] = useState<SettingsDoc | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const { busy, run } = useBusy();
+  const saving = busy !== null;
   useEffect(() => { if (data) setS(data); }, [data]);
   if (!s) return <div className="skeleton h-64" />;
 
@@ -18,15 +20,14 @@ export function AdminSettings() {
     if (!Number.isInteger(s.monthlyAmount) || s.monthlyAmount <= 0) return setErr("Monthly amount must be a whole number above 0.");
     if (s.qrCodes.some((q) => !q.label.trim())) return setErr("Every QR code needs a label.");
     setErr(null);
-    setSaving(true);
+    await run("save", async () => {
     try {
       await api.saveSettings({ ...s, qrCodes: s.qrCodes.map((q) => ({ ...q, label: q.label.trim() })) });
       toast.ok("Settings saved");
     } catch {
       setErr("Couldn't save. Try again.");
-    } finally {
-      setSaving(false);
     }
+    });
   }
 
   return (
@@ -55,7 +56,7 @@ export function AdminSettings() {
         </div>
       </section>
       {err && <ErrorNote>{err}</ErrorNote>}
-      <button className="btn-primary" onClick={save} disabled={saving}>{saving ? "Saving…" : "Save settings"}</button>
+      <BusyButton className="btn-primary" onClick={save} busy={saving}>{saving ? "Saving…" : "Save settings"}</BusyButton>
     </div>
   );
 }
