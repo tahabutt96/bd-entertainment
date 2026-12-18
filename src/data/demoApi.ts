@@ -14,14 +14,7 @@ export const DEMO_UID = "demo-admin";
 const now = new Date();
 const thisMonth = monthKey(now);
 const mm = thisMonth.slice(5);
-const pic = (seed: string, w = 1200, h = 800) => `https://picsum.photos/seed/${seed}/${w}/${h}`;
 const local = (name: string) => `./local-media/tape-ball-2026/${name}.webp`;
-const daysFromNow = (d: number, hour = 19) => {
-  const x = new Date(now);
-  x.setDate(x.getDate() + d);
-  x.setHours(hour, 0, 0, 0);
-  return x.toISOString();
-};
 
 const names = [
   "Ayesha Khan", "Bilal Ahmed", "Hamza Siddiqui", "Fatima Noor", "Usman Tariq", "Sana Malik", "Zain Raza",
@@ -45,14 +38,6 @@ let users: UserDoc[] = [
 const dobs: Record<string, string> = { [DEMO_UID]: `1996-${mm}-24` };
 
 let events: EventDoc[] = [
-  {
-    id: "e1", title: "Friday Futsal Night", description: "5-a-side futsal at the indoor arena. Teams are picked on the spot. Bring sports shoes and water!",
-    date: daysFromNow(6, 20), location: "Kokan Ground, PECHS", coverUrl: pic("futsal"), media: [], createdBy: DEMO_UID, createdAt: 1,
-  },
-  {
-    id: "e2", title: "Year-End Dinner", description: "Celebrating 2026 together: dinner, awards and a few surprises.",
-    date: daysFromNow(14, 20), location: "Do Darya, Karachi", coverUrl: pic("dinner"), media: [], createdBy: DEMO_UID, createdAt: 2,
-  },
   {
     // Real event. Photos live in public/local-media (git-ignored, local preview only).
     id: "e3", title: "Tape Ball Tournament: Bit-Dev Global vs Sandline Global",
@@ -80,22 +65,9 @@ let events: EventDoc[] = [
     ],
     createdBy: DEMO_UID, createdAt: 3,
   },
-  {
-    id: "e4", title: "Bowling & Burgers", description: "Strikes, gutters and way too many fries.",
-    date: daysFromNow(-55, 19), location: "Arena, Karsaz", coverUrl: pic("bowling"),
-    media: [{ type: "image", url: pic("bowling") }, { type: "image", url: pic("bowling2") }, { type: "image", url: pic("burger") }],
-    createdBy: DEMO_UID, createdAt: 4,
-  },
-  {
-    id: "e5", title: "Iftar Get-together", description: "Office iftar with the whole team.",
-    date: daysFromNow(-240, 18), location: "Bit-Dev Office", coverUrl: pic("iftar"),
-    media: [{ type: "image", url: pic("iftar") }, { type: "image", url: pic("iftar2") }], createdBy: DEMO_UID, createdAt: 5,
-  },
 ];
 
 const rsvps: Record<string, RsvpDoc[]> = {
-  e1: users.slice(1, 8).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
-  e2: users.slice(2, 12).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
   // Real attendance for the Dec 11 tape ball tournament.
   e3: [
     "Altaf bhai",
@@ -133,21 +105,19 @@ const rsvps: Record<string, RsvpDoc[]> = {
     "Umair",
     "Madni",
   ].map((name, i): RsvpDoc => ({ uid: `tb${i}`, name, status: "going" })),
-  e4: users.slice(3, 10).map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
-  e5: users.map((u) => ({ uid: u.uid, name: u.name, photoUrl: u.photoUrl, status: "going" })),
 };
 
 let settings: SettingsDoc = { monthlyAmount: DEFAULT_MONTHLY_AMOUNT, qrCodes: DEFAULT_QR_CODES };
 
 let payments: PaymentDoc[] = [
   ...users.slice(1, 8).map((u, i): PaymentDoc => ({
-    id: `p${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, screenshotUrl: pic(`paid${i}`, 400, 700), status: "confirmed", createdAt: 10 + i,
+    id: `p${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, screenshotUrl: "./brand/banner-dark.webp", status: "confirmed", createdAt: 10 + i,
   })),
   ...users.slice(8, 10).map((u, i): PaymentDoc => ({
     id: `pp${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, status: "pending", createdAt: 30 + i,
-    screenshotUrl: pic(`receipt${i}`, 400, 700),
+    screenshotUrl: "./brand/banner-dark.webp",
   })),
-  { id: "pm1", uid: DEMO_UID, name: "Demo Admin", month: addMonths(thisMonth, -1), amount: 200, screenshotUrl: pic("paid-me", 400, 700), status: "confirmed", createdAt: 5 },
+  { id: "pm1", uid: DEMO_UID, name: "Demo Admin", month: addMonths(thisMonth, -1), amount: 200, screenshotUrl: "./brand/banner-dark.webp", status: "confirmed", createdAt: 5 },
 ];
 
 const months: Record<string, MonthDoc> = {
@@ -157,7 +127,7 @@ const months: Record<string, MonthDoc> = {
 };
 
 let expenses: ExpenseDoc[] = [
-  { id: "x1", month: addMonths(thisMonth, -1), amount: 7200, note: "Cricket ground booking + refreshments", eventId: "e3", createdAt: 1 },
+  { id: "x1", month: addMonths(thisMonth, -1), amount: 7200, note: "Urban Turf booking + trophies", eventId: "e3", createdAt: 1 },
 ];
 
 let ideas: IdeaDoc[] = [

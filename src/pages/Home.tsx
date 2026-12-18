@@ -41,7 +41,12 @@ export function Home() {
   const bdays = birthdaysInMonth(users.filter((u) => u.status === "approved"), Number(month.slice(5)));
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" }).slice(5);
   const balance = totals.collected - totals.spent;
-  const memories = past.flatMap((e) => e.media.filter((m) => m.type === "image").slice(0, 2).map((m) => ({ ...m, e }))).slice(0, 6);
+  // Latest photos from past events, each photo once.
+  const seen = new Set<string>();
+  const memories = past
+    .flatMap((e) => e.media.filter((m) => m.type === "image").map((m) => ({ ...m, e })))
+    .filter((m) => !seen.has(m.url) && !!seen.add(m.url))
+    .slice(0, 5);
 
   return (
     <div className="space-y-8">
