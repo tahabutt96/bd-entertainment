@@ -109,26 +109,12 @@ const rsvps: Record<string, RsvpDoc[]> = {
 
 let settings: SettingsDoc = { monthlyAmount: DEFAULT_MONTHLY_AMOUNT, qrCodes: DEFAULT_QR_CODES };
 
-let payments: PaymentDoc[] = [
-  ...users.slice(1, 8).map((u, i): PaymentDoc => ({
-    id: `p${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, screenshotUrl: "./brand/banner-dark.webp", status: "confirmed", createdAt: 10 + i,
-  })),
-  ...users.slice(8, 10).map((u, i): PaymentDoc => ({
-    id: `pp${i}`, uid: u.uid, name: u.name, month: thisMonth, amount: 200, status: "pending", createdAt: 30 + i,
-    screenshotUrl: "./brand/banner-dark.webp",
-  })),
-  { id: "pm1", uid: DEMO_UID, name: "Demo Admin", month: addMonths(thisMonth, -1), amount: 200, screenshotUrl: "./brand/banner-dark.webp", status: "confirmed", createdAt: 5 },
-];
+// No money has been collected yet: the fund starts empty.
+let payments: PaymentDoc[] = [];
 
-const months: Record<string, MonthDoc> = {
-  [thisMonth]: { collected: 1400, spent: 0 },
-  [addMonths(thisMonth, -1)]: { collected: 8600, spent: 7200 },
-  [addMonths(thisMonth, -2)]: { collected: 8400, spent: 6500 },
-};
+const months: Record<string, MonthDoc> = {};
 
-let expenses: ExpenseDoc[] = [
-  { id: "x1", month: addMonths(thisMonth, -1), amount: 7200, note: "Urban Turf booking + trophies", eventId: "e3", createdAt: 1 },
-];
+let expenses: ExpenseDoc[] = [];
 
 let ideas: IdeaDoc[] = [
   { id: "i1", title: "Paintball day", description: "Teams by department, loser buys chai.", createdBy: "u2", createdByName: "Hamza Siddiqui", voters: ["u1", "u3", "u4", "u5", "u6"], createdAt: 3 },

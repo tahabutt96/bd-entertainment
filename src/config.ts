@@ -7,12 +7,12 @@
  * sample data and a pretend admin user, so you can click around.
  */
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
+  apiKey: "AIzaSyBD3NbGQSOofu51y0xrwcXxtzA2Z_unRvo",
+  authDomain: "bd-entertainment-f233d.firebaseapp.com",
+  projectId: "bd-entertainment-f233d",
+  storageBucket: "bd-entertainment-f233d.firebasestorage.app",
+  messagingSenderId: "223942223262",
+  appId: "1:223942223262:web:c254658e9a65bac55e628f",
 };
 
 export const COMPANY_DOMAIN = "bit-development.dev";

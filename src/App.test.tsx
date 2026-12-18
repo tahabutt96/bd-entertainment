@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import { App } from "./App";
 
+// Run against the in-memory sample data even when Firebase is configured.
+vi.mock("./config", async (importOriginal) => ({ ...(await importOriginal<typeof import("./config")>()), DEMO: true }));
+
 describe("App (demo mode)", () => {
   beforeEach(() => {
     window.matchMedia = window.matchMedia ?? ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }) as unknown as MediaQueryList);
