@@ -3,6 +3,8 @@ import { ProfileForm } from "../components/ProfileForm";
 import { PageHeader, toast, useAsync } from "../components/ui";
 import { api } from "../data/api";
 import { birthdayKey } from "../lib/birthdays";
+import { birthdayRequired } from "../lib/auth-rules";
+import { BIRTHDAY_OPTIONAL_EMAILS } from "../config";
 
 export function Profile() {
   const { user, refresh } = useAuth();
@@ -19,8 +21,9 @@ export function Profile() {
             email={user.email}
             initial={{ name: user.name, dob: dob.data ?? "", photoUrl: user.photoUrl }}
             submitLabel="Save changes"
+            dobOptional={!birthdayRequired(user.email, BIRTHDAY_OPTIONAL_EMAILS)}
             onSubmit={async (v) => {
-              await api.updateProfile(user.uid, { name: v.name, ...(v.photoUrl ? { photoUrl: v.photoUrl } : {}), birthday: birthdayKey(v.dob) }, v.dob);
+              await api.updateProfile(user.uid, { name: v.name, ...(v.photoUrl ? { photoUrl: v.photoUrl } : {}), ...(v.dob ? { birthday: birthdayKey(v.dob) } : {}) }, v.dob || null);
               await refresh();
               toast.ok("Profile saved");
             }}

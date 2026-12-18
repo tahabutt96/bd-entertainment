@@ -12,8 +12,9 @@ export type NewPayment = Pick<PaymentDoc, "uid" | "name" | "month" | "amount" | 
 export interface Api {
   // members
   getUser(uid: string): Promise<UserDoc | null>;
-  createUser(user: UserDoc, dob: string): Promise<void>;
-  updateProfile(uid: string, patch: Pick<UserDoc, "name" | "photoUrl" | "birthday">, dob: string): Promise<void>;
+  /** dob null = no date of birth (allowed only for shared accounts). */
+  createUser(user: UserDoc, dob: string | null): Promise<void>;
+  updateProfile(uid: string, patch: Pick<UserDoc, "name" | "photoUrl" | "birthday">, dob: string | null): Promise<void>;
   getDob(uid: string): Promise<string | null>;
   listUsers(): Promise<UserDoc[]>;
   setRole(uid: string, role: Role): Promise<void>;

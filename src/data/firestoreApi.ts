@@ -19,14 +19,14 @@ export const firestoreApi: Api = {
   },
   async createUser(user, dob) {
     const b = writeBatch(db());
-    b.set(doc(db(), "users", user.uid), user);
-    b.set(doc(db(), "users", user.uid, "private", "profile"), { dob });
+    b.set(doc(db(), "users", user.uid), stripUndefined(user));
+    if (dob) b.set(doc(db(), "users", user.uid, "private", "profile"), { dob });
     await b.commit();
   },
   async updateProfile(uid, patch, dob) {
     const b = writeBatch(db());
-    b.update(doc(db(), "users", uid), patch);
-    b.set(doc(db(), "users", uid, "private", "profile"), { dob });
+    b.update(doc(db(), "users", uid), stripUndefined(patch));
+    if (dob) b.set(doc(db(), "users", uid, "private", "profile"), { dob });
     await b.commit();
   },
   async getDob(uid) {

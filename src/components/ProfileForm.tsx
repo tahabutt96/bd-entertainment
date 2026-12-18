@@ -10,8 +10,9 @@ export interface ProfileValues {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export function validateProfile(v: ProfileValues): string | null {
+export function validateProfile(v: ProfileValues, opts: { dobOptional?: boolean } = {}): string | null {
   if (v.name.trim().length < 2) return "Please enter your full name.";
+  if (opts.dobOptional && !v.dob) return null;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v.dob)) return "Please enter your date of birth.";
   const year = Number(v.dob.slice(0, 4));
   if (v.dob > today() || year < 1940) return "That date of birth doesn't look right.";
@@ -19,15 +20,15 @@ export function validateProfile(v: ProfileValues): string | null {
 }
 
 export function ProfileForm({
-  initial, email, submitLabel, onSubmit,
-}: { initial: ProfileValues; email: string; submitLabel: string; onSubmit: (v: ProfileValues) => Promise<void> }) {
+  initial, email, submitLabel, onSubmit, dobOptional = false,
+}: { initial: ProfileValues; email: string; submitLabel: string; onSubmit: (v: ProfileValues) => Promise<void>; dobOptional?: boolean }) {
   const [v, setV] = useState(initial);
   const [err, setErr] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    const problem = validateProfile(v);
+    const problem = validateProfile(v, { dobOptional });
     setErr(problem);
     if (problem) return;
     setSaving(true);
@@ -60,8 +61,8 @@ export function ProfileForm({
         <input id="email" className="input opacity-70" value={email} disabled />
       </div>
       <div>
-        <label className="label" htmlFor="dob">Date of birth</label>
-        <input id="dob" type="date" className="input" value={v.dob} max={today()} onChange={(e) => setV({ ...v, dob: e.target.value })} required />
+        <label className="label" htmlFor="dob">Date of birth{dobOptional && <span className="ml-1 normal-case tracking-normal">(optional for this account)</span>}</label>
+        <input id="dob" type="date" className="input" value={v.dob} max={today()} onChange={(e) => setV({ ...v, dob: e.target.value })} required={!dobOptional} />
         <p className="mt-1.5 text-xs muted">Teammates only see the day and month, so we can celebrate you 🎂</p>
       </div>
       {err && <ErrorNote>{err}</ErrorNote>}

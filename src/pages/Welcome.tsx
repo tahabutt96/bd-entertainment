@@ -2,9 +2,9 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { ProfileForm } from "../components/ProfileForm";
 import { Splash } from "../components/Splash";
-import { COMPANY_DOMAIN } from "../config";
+import { BIRTHDAY_OPTIONAL_EMAILS, COMPANY_DOMAIN } from "../config";
 import { api } from "../data/api";
-import { initialStatus } from "../lib/auth-rules";
+import { birthdayRequired, initialStatus } from "../lib/auth-rules";
 import { birthdayKey } from "../lib/birthdays";
 
 export function Welcome() {
@@ -26,6 +26,7 @@ export function Welcome() {
           email={account.email ?? ""}
           initial={{ name: account.name, dob: "", photoUrl: account.photoUrl }}
           submitLabel="Join BD Entertainment"
+          dobOptional={!birthdayRequired(account.email, BIRTHDAY_OPTIONAL_EMAILS)}
           onSubmit={async (v) => {
             await api.createUser(
               {
@@ -33,12 +34,12 @@ export function Welcome() {
                 name: v.name,
                 email: account.email ?? "",
                 ...(v.photoUrl ? { photoUrl: v.photoUrl } : {}),
-                birthday: birthdayKey(v.dob),
+                ...(v.dob ? { birthday: birthdayKey(v.dob) } : {}),
                 role: "member",
                 status: initialStatus(account.email, COMPANY_DOMAIN),
                 createdAt: Date.now(),
               },
-              v.dob,
+              v.dob || null,
             );
             await refresh();
             nav("/", { replace: true });

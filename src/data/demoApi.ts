@@ -133,11 +133,11 @@ export const demoApi: Api = {
   getUser: async (uid) => wait(users.find((u) => u.uid === uid) ?? null),
   async createUser(user, dob) {
     users = [...users.filter((u) => u.uid !== user.uid), user];
-    dobs[user.uid] = dob;
+    if (dob) dobs[user.uid] = dob;
   },
   async updateProfile(uid, patch, dob) {
     users = users.map((u) => (u.uid === uid ? { ...u, ...patch } : u));
-    dobs[uid] = dob;
+    if (dob) dobs[uid] = dob;
   },
   getDob: async (uid) => wait(dobs[uid] ?? null),
   listUsers: async () => wait([...users].sort((a, b) => a.name.localeCompare(b.name))),

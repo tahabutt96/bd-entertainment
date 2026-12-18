@@ -17,6 +17,9 @@ export const firebaseConfig = {
 
 export const COMPANY_DOMAIN = "bit-development.dev";
 
+/** Accounts that may skip date of birth (shared team accounts, not people). */
+export const BIRTHDAY_OPTIONAL_EMAILS = ["bitdeventertainment@gmail.com"];
+
 export const CLOUDINARY = {
   cloudName: "mla1nkzk",
   uploadPreset: "bd_entertainment_uploads",
