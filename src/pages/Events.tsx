@@ -22,7 +22,7 @@ export function Events() {
       <div className="relative mb-6 inline-grid grid-cols-2 rounded-xl bg-black/5 p-1 dark:bg-white/5" role="tablist">
         <span className={`absolute inset-y-1 w-[calc(50%-4px)] rounded-lg bg-white shadow transition-transform duration-300 dark:bg-ink-700 ${tab === "past" ? "translate-x-[calc(100%+0px)]" : ""}`} style={{ left: 4 }} />
         {(["upcoming", "past"] as const).map((t) => (
-          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`relative z-10 px-6 py-2 text-sm font-semibold capitalize transition ${tab === t ? "" : "muted"}`}>
+          <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)} className={`relative z-10 whitespace-nowrap px-3 py-2 text-sm font-semibold capitalize transition sm:px-6 ${tab === t ? "" : "muted"}`}>
             {t === "past" ? "Past & memories" : "Upcoming"}
             {data && <span className="ml-1.5 text-xs opacity-60">{data[t].length}</span>}
           </button>

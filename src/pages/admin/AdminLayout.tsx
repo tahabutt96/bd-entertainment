@@ -16,10 +16,10 @@ export function AdminLayout() {
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white"><Icon name="shield" className="h-5 w-5" /></span>
         <h1 className="text-2xl font-bold">Admin</h1>
       </div>
-      <nav className="-mx-4 mb-6 flex gap-1 overflow-x-auto px-4 sm:mx-0 sm:px-0" aria-label="Admin">
+      <nav className="mb-6 grid grid-cols-5 gap-1 rounded-2xl bg-black/[0.04] p-1 dark:bg-white/[0.06] sm:flex sm:bg-transparent sm:p-0 dark:sm:bg-transparent" aria-label="Admin">
         {tabs.map((t) => (
-          <NavLink key={t.to} to={t.to} className={({ isActive }) => `flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${isActive ? "bg-ink text-white dark:bg-white dark:text-ink" : "hover:bg-black/5 dark:hover:bg-white/5"}`}>
-            <Icon name={t.icon} className="h-4 w-4" />{t.label}
+          <NavLink key={t.to} to={t.to} className={({ isActive }) => `flex min-w-0 flex-col items-center gap-1 rounded-xl px-0.5 py-2 text-[10.5px] font-semibold tracking-tight transition sm:flex-row sm:gap-2 sm:px-4 sm:text-sm sm:tracking-normal ${isActive ? "bg-ink text-white shadow-sm dark:bg-white dark:text-ink" : "muted hover:bg-black/5 dark:hover:bg-white/5"}`}>
+            <Icon name={t.icon} className="h-5 w-5 shrink-0 sm:h-4 sm:w-4" /><span className="max-w-full truncate">{t.label}</span>
           </NavLink>
         ))}
       </nav>
