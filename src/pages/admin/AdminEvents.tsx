@@ -12,6 +12,8 @@ import type { EventDoc } from "../../types";
 import { BusyButton, useBusy } from "../../components/busy";
 import { ZoomButton } from "../../components/Lightbox";
 import { useLive } from "../../data/useLive";
+import { Pager, SearchBox } from "../../components/ListControls";
+import { matchesQuery, paginate } from "../../lib/listing";
 
 const blank: NewEvent = { title: "", description: "", date: "", location: "", coverUrl: undefined, media: [] };
 
@@ -131,7 +133,10 @@ export function AdminEvents() {
   const [editing, setEditing] = useState<EventDoc | null | "new">(null);
   const [confirmDel, setConfirmDel] = useState<EventDoc | null>(null);
   const del = useBusy();
-  const { upcoming, past } = splitEvents(data ?? []);
+  const [query, setQuery] = useState("");
+  const [pastPage, setPastPage] = useState(1);
+  const { upcoming, past } = splitEvents((data ?? []).filter((e) => matchesQuery([e.title, e.location], query)));
+  const pastShown = paginate(past, pastPage, 8);
 
   const Row = ({ e }: { e: EventDoc }) => (
     <li className="card flex items-center gap-3 p-3">
@@ -151,14 +156,22 @@ export function AdminEvents() {
         <p className="muted">Create events, then add photos and videos after they happen.</p>
         <button className="btn-primary" onClick={() => setEditing("new")}><Icon name="plus" className="h-4 w-4" />New event</button>
       </div>
-      {loading ? <div className="skeleton h-40" /> : !data?.length ? <Empty icon="calendar" title="No events yet" /> : (
+      {(data?.length ?? 0) > 5 && <div className="mb-4"><SearchBox value={query} onChange={(q) => { setQuery(q); setPastPage(1); }} placeholder="Search events" /></div>}
+      {loading ? <div className="skeleton h-40" /> : !data?.length ? <Empty icon="calendar" title="No events yet" /> : upcoming.length + past.length === 0 ? <Empty icon="calendar" title={`No event matches "${query}"`} /> : (
         <div className="space-y-6">
-          {[["Upcoming", upcoming], ["Past", past]].map(([label, list]) => (list as EventDoc[]).length > 0 && (
-            <section key={label as string}>
-              <h2 className="mb-2 text-sm font-bold uppercase tracking-wider muted">{label as string}</h2>
-              <ul className="space-y-2 stagger">{(list as EventDoc[]).map((e) => <Row key={e.id} e={e} />)}</ul>
+          {upcoming.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-bold uppercase tracking-wider muted">Upcoming</h2>
+              <ul className="space-y-2 stagger">{upcoming.map((e) => <Row key={e.id} e={e} />)}</ul>
             </section>
-          ))}
+          )}
+          {past.length > 0 && (
+            <section>
+              <h2 className="mb-2 text-sm font-bold uppercase tracking-wider muted">Past</h2>
+              <ul className="space-y-2 stagger">{pastShown.items.map((e) => <Row key={e.id} e={e} />)}</ul>
+              <Pager page={pastShown} onPage={setPastPage} />
+            </section>
+          )}
         </div>
       )}
 

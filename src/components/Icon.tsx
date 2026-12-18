@@ -29,6 +29,7 @@ const paths: Record<string, string> = {
   receipt: "M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2zM9 8h6M9 12h6",
   chevron: "M9 6l6 6-6 6",
   back: "M15 6l-6 6 6 6",
+  search: "M11 18a7 7 0 100-14 7 7 0 000 14zM21 21l-5-5",
 };
 
 export function Icon({ name, className = "h-5 w-5" }: { name: keyof typeof paths | string; className?: string }) {

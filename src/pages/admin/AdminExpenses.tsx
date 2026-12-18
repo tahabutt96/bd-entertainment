@@ -6,9 +6,13 @@ import { api } from "../../data/api";
 import { formatPKR, monthKey } from "../../lib/dates";
 import { BusyButton, useBusy } from "../../components/busy";
 import { useLive } from "../../data/useLive";
+import { Pager, SearchBox } from "../../components/ListControls";
+import { matchesQuery, paginate } from "../../lib/listing";
 
 export function AdminExpenses() {
   const [month, setMonth] = useState(monthKey());
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const data = useLive(async () => {
     const [expenses, totals, events] = await Promise.all([api.listExpenses(month), api.getMonth(month), api.listEvents()]);
     return { expenses, totals, events };
@@ -41,6 +45,8 @@ export function AdminExpenses() {
   }
 
   const d = data.data;
+  const found = (d?.expenses ?? []).filter((x) => matchesQuery([x.note, d?.events.find((e) => e.id === x.eventId)?.title], query));
+  const shown = paginate(found, page, 10);
   return (
     <div className="space-y-6">
       <MonthPicker value={month} onChange={setMonth} />
@@ -64,9 +70,11 @@ export function AdminExpenses() {
         <BusyButton className="btn-primary" busy={busy === "save"} disabled={saving}>{busy !== "save" && <Icon name="plus" className="h-4 w-4" />}Add</BusyButton>
         {err && <div className="sm:col-span-4"><ErrorNote>{err}</ErrorNote></div>}
       </form>
-      {!d ? <div className="skeleton h-40" /> : d.expenses.length === 0 ? <Empty icon="receipt" title="No expenses this month" /> : (
+      {d && d.expenses.length > 5 && <SearchBox value={query} onChange={(q) => { setQuery(q); setPage(1); }} placeholder="Search expenses" />}
+      {!d ? <div className="skeleton h-40" /> : d.expenses.length === 0 ? <Empty icon="receipt" title="No expenses this month" /> : found.length === 0 ? <Empty icon="receipt" title={`No expense matches "${query}"`} /> : (
+        <div>
         <ul className="card divide-y divide-black/5 dark:divide-white/5">
-          {d.expenses.map((x) => (
+          {shown.items.map((x) => (
             <li key={x.id} className="flex items-center gap-3 px-4 py-3 animate-fade-in">
               <div className="flex-1"><p className="font-medium">{x.note}</p>{x.eventId && <p className="text-xs muted">{d.events.find((e) => e.id === x.eventId)?.title}</p>}</div>
               <span className="font-semibold">{formatPKR(x.amount)}</span>
@@ -74,6 +82,8 @@ export function AdminExpenses() {
             </li>
           ))}
         </ul>
+        <Pager page={shown} onPage={setPage} />
+        </div>
       )}
     </div>
   );
