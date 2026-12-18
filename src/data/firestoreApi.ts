@@ -1,18 +1,47 @@
 import {
   addDoc, arrayRemove, deleteField, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, orderBy, query,
-  runTransaction, setDoc, updateDoc, where, writeBatch,
+  onSnapshot, runTransaction, setDoc, updateDoc, where, writeBatch,
+  type DocumentReference, type Query,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { DEFAULT_MONTHLY_AMOUNT, DEFAULT_QR_CODES } from "../config";
 import { paymentTotalDelta } from "../lib/payments";
 import { eventUpdate, paymentId, stripUndefined } from "../lib/firestore-shape";
-import type { Api } from "./api";
+import type { Api, Topic } from "./api";
 import type { EventDoc, ExpenseDoc, IdeaDoc, MonthDoc, PaymentDoc, RsvpDoc, SettingsDoc, UserDoc } from "../types";
 
 const withId = <T,>(d: { id: string; data(): unknown }) => ({ id: d.id, ...(d.data() as object) }) as T;
 const monthRef = (m: string) => doc(db(), "months", m);
 
+function topicRef(t: Topic): DocumentReference | Query {
+  switch (t.kind) {
+    case "users": return collection(db(), "users");
+    case "user": return doc(db(), "users", t.uid);
+    case "events": return collection(db(), "events");
+    case "event": return doc(db(), "events", t.id);
+    case "rsvps": return collection(db(), "events", t.eventId, "rsvps");
+    case "settings": return doc(db(), "settings", "app");
+    case "payments": return collection(db(), "payments");
+    // Members may only read their own payments, so their listener must ask for exactly those.
+    case "myPayments": return query(collection(db(), "payments"), where("uid", "==", t.uid));
+    case "months": return collection(db(), "months");
+    case "expenses": return collection(db(), "expenses");
+    case "ideas": return collection(db(), "ideas");
+  }
+}
+
 export const firestoreApi: Api = {
+  watch(topic, onChange) {
+    let first = true;
+    const ref = topicRef(topic);
+    const next = () => {
+      if (first) { first = false; return; } // the first snapshot is just the current state
+      onChange();
+    };
+    const fail = (e: Error) => console.warn("Live updates paused:", topic.kind, e.message);
+    return "type" in ref && ref.type === "document" ? onSnapshot(ref as DocumentReference, next, fail) : onSnapshot(ref as Query, next, fail);
+  },
+
   async getUser(uid) {
     const s = await getDoc(doc(db(), "users", uid));
     return s.exists() ? (s.data() as UserDoc) : null;

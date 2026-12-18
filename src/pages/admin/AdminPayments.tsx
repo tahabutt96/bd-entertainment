@@ -4,21 +4,24 @@ import { useAuth } from "../../auth/AuthProvider";
 import { Icon } from "../../components/Icon";
 import { MonthPicker } from "../../components/MonthPicker";
 import { PaymentChip } from "../../components/PaymentChip";
-import { Avatar, Empty, Modal, Stat, toast, useAsync } from "../../components/ui";
+import { Avatar, Empty, Modal, Stat, toast } from "../../components/ui";
 import { api } from "../../data/api";
 import { formatPKR, monthKey } from "../../lib/dates";
 import { unpaidMembers } from "../../lib/payments";
 import type { PaymentDoc, PaymentStatus } from "../../types";
+import { ZoomButton } from "../../components/Lightbox";
+import { fullSize } from "../../lib/cloudinary";
+import { useLive } from "../../data/useLive";
 
 export function AdminPayments() {
   const { user } = useAuth();
   const [month, setMonth] = useState(monthKey());
   const [shot, setShot] = useState<string | null>(null);
   const { busy, run } = useBusy();
-  const data = useAsync(async () => {
+  const data = useLive(async () => {
     const [payments, users, totals] = await Promise.all([api.listPaymentsForMonth(month), api.listUsers(), api.getMonth(month)]);
     return { payments, users, totals };
-  }, [month]);
+  }, [month], [{ kind: "payments" }, { kind: "users" }, { kind: "months" }]);
 
   async function review(p: PaymentDoc, status: PaymentStatus) {
     await run(`${status}:${p.id}`, async () => {
@@ -82,7 +85,7 @@ export function AdminPayments() {
               <h2 className="mb-2 font-bold">Not paid yet <span className="muted">· {unpaid.length}</span></h2>
               <div className="card divide-y divide-black/5 dark:divide-white/5">
                 {unpaid.length === 0 ? <p className="p-4 text-sm muted">Everyone has paid 🎉</p> : unpaid.map((u) => (
-                  <div key={u.uid} className="flex items-center gap-3 px-4 py-2.5"><Avatar name={u.name} url={u.photoUrl} size={30} /><span className="text-sm">{u.name}</span></div>
+                  <div key={u.uid} className="flex items-center gap-3 px-4 py-2.5"><ZoomButton url={fullSize(u.photoUrl)} label={`View ${u.name}'s photo`} className="shrink-0 rounded-full"><Avatar name={u.name} url={u.photoUrl} size={30} /></ZoomButton><span className="text-sm">{u.name}</span></div>
                 ))}
               </div>
             </section>

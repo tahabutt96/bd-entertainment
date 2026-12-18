@@ -76,6 +76,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return onAuthStateChanged(auth(), (u) => void load(u ? toAccount(u) : null));
   }, [load]);
 
+  // Keep my own profile live: approval, removal or a role change shows up without a reload.
+  const liveUid = account?.verified ? account.uid : null;
+  useEffect(() => {
+    if (!liveUid || DEMO) return;
+    return api.watch({ kind: "user", uid: liveUid }, () => {
+      api.getUser(liveUid).then(setUser).catch(() => {});
+    });
+  }, [liveUid]);
+
   const value: AuthState = {
     account,
     user,

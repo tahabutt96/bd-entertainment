@@ -1,22 +1,23 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Icon } from "../components/Icon";
-import { Empty, PageHeader, useAsync } from "../components/ui";
+import { Empty, PageHeader } from "../components/ui";
 import { api } from "../data/api";
 import { sized } from "../lib/cloudinary";
 import { formatDate, formatPKR } from "../lib/dates";
 import { splitEvents } from "../lib/events";
+import { useLive } from "../data/useLive";
 
 export function YearInReview() {
   const thisYear = Number(new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Karachi" }).slice(0, 4));
   const [year, setYear] = useState(thisYear);
-  const { data, loading } = useAsync(async () => {
+  const { data, loading } = useLive(async () => {
     const { past } = splitEvents(await api.listEvents());
     const events = past.filter((e) => e.date.startsWith(String(year)) || new Date(e.date).getFullYear() === year).reverse();
     const counts = await Promise.all(events.map(async (e) => (await api.listRsvps(e.id)).filter((r) => r.status === "going").length));
     const months = await api.listMonths(year);
     return { events, counts, months };
-  }, [year]);
+  }, [year], [{ kind: "events" }, { kind: "months" }]);
 
   const stats = data && {
     events: data.events.length,

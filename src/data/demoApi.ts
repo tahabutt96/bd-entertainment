@@ -7,6 +7,9 @@ import { addMonths, monthKey } from "../lib/dates";
 import { paymentTotalDelta } from "../lib/payments";
 import { paymentId } from "../lib/firestore-shape";
 import type { Api } from "./api";
+
+// Preview data lives in this tab only, so there is nothing to watch.
+const noWatch = () => () => {};
 import type { EventDoc, ExpenseDoc, IdeaDoc, MonthDoc, PaymentDoc, RsvpDoc, SettingsDoc, UserDoc } from "../types";
 
 export const DEMO_UID = "demo-admin";
@@ -130,6 +133,7 @@ const bump = (m: string, k: keyof MonthDoc, n: number) => {
 let seq = 100;
 
 export const demoApi: Api = {
+  watch: noWatch,
   getUser: async (uid) => wait(users.find((u) => u.uid === uid) ?? null),
   async createUser(user, dob) {
     users = [...users.filter((u) => u.uid !== user.uid), user];

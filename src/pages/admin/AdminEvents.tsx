@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useAuth } from "../../auth/AuthProvider";
 import { Icon } from "../../components/Icon";
 import { ImageUpload } from "../../components/ImageUpload";
-import { Empty, ErrorNote, Modal, toast, useAsync } from "../../components/ui";
+import { Empty, ErrorNote, Modal, toast } from "../../components/ui";
 import { api, type NewEvent } from "../../data/api";
 import { sized } from "../../lib/cloudinary";
 import { formatDate } from "../../lib/dates";
@@ -10,6 +10,8 @@ import { splitEvents } from "../../lib/events";
 import { youtubeId, youtubeThumb } from "../../lib/youtube";
 import type { EventDoc } from "../../types";
 import { BusyButton, useBusy } from "../../components/busy";
+import { ZoomButton } from "../../components/Lightbox";
+import { useLive } from "../../data/useLive";
 
 const blank: NewEvent = { title: "", description: "", date: "", location: "", coverUrl: undefined, media: [] };
 
@@ -85,7 +87,7 @@ function EventForm({ initial, onDone }: { initial: EventDoc | null; onDone: () =
       <div>
         <span className="label">Cover photo</span>
         <div className="flex items-center gap-3">
-          {e.coverUrl && <img src={sized(e.coverUrl, 300)} alt="" className="h-16 w-24 rounded-lg object-cover" />}
+          {e.coverUrl && <ZoomButton url={e.coverUrl} label="View cover photo" className="shrink-0 rounded-lg"><img src={sized(e.coverUrl, 300)} alt="" className="h-16 w-24 rounded-lg object-cover" /></ZoomButton>}
           <ImageUpload subfolder="events" label={e.coverUrl ? "Change cover" : "Upload cover"} onUploaded={(url) => setE((x) => ({ ...x, coverUrl: url }))} />
           {e.coverUrl && <button type="button" className="btn-danger" onClick={() => setE({ ...e, coverUrl: undefined })}>Remove</button>}
         </div>
@@ -125,7 +127,7 @@ function EventForm({ initial, onDone }: { initial: EventDoc | null; onDone: () =
 }
 
 export function AdminEvents() {
-  const { data, loading, reload } = useAsync(() => api.listEvents());
+  const { data, loading, reload } = useLive(() => api.listEvents(), [], [{ kind: "events" }]);
   const [editing, setEditing] = useState<EventDoc | null | "new">(null);
   const [confirmDel, setConfirmDel] = useState<EventDoc | null>(null);
   const del = useBusy();
@@ -133,7 +135,7 @@ export function AdminEvents() {
 
   const Row = ({ e }: { e: EventDoc }) => (
     <li className="card flex items-center gap-3 p-3">
-      {e.coverUrl ? <img src={sized(e.coverUrl, 200)} alt="" className="h-14 w-20 rounded-lg object-cover" /> : <div className="h-14 w-20 rounded-lg bg-brand/10" />}
+      {e.coverUrl ? <ZoomButton url={e.coverUrl} label={`View ${e.title} cover`} className="shrink-0 rounded-lg"><img src={sized(e.coverUrl, 200)} alt="" className="h-14 w-20 rounded-lg object-cover" /></ZoomButton> : <div className="h-14 w-20 shrink-0 rounded-lg bg-brand/10" />}
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{e.title}</p>
         <p className="text-xs muted">{formatDate(e.date)} · {e.media.length} media</p>

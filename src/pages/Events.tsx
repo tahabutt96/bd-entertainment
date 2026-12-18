@@ -3,14 +3,15 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { EventCard } from "../components/EventCard";
 import { Icon } from "../components/Icon";
-import { Empty, PageHeader, useAsync } from "../components/ui";
+import { Empty, PageHeader } from "../components/ui";
 import { api } from "../data/api";
 import { splitEvents } from "../lib/events";
+import { useLive } from "../data/useLive";
 
 export function Events() {
   const { isAdmin } = useAuth();
   const [tab, setTab] = useState<"upcoming" | "past">("upcoming");
-  const { data, loading } = useAsync(async () => splitEvents(await api.listEvents()));
+  const { data, loading } = useLive(async () => splitEvents(await api.listEvents()), [], [{ kind: "events" }]);
   const list = data?.[tab] ?? [];
 
   return (

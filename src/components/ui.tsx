@@ -22,9 +22,18 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[] = []) {
       setLoading(false);
     }
   }, []);
+  /** Re-fetch without showing the loading state (used for live updates). Keeps old data if it fails. */
+  const refresh = useCallback(async () => {
+    try {
+      setData(await fnRef.current());
+      setError(null);
+    } catch (e) {
+      console.error(e);
+    }
+  }, []);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => void reload(), deps);
-  return { data, error, loading, reload, setData };
+  return { data, error, loading, reload, refresh, setData };
 }
 
 /* ---------- avatar ---------- */

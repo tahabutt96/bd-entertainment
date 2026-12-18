@@ -1,17 +1,18 @@
 import { useState, type FormEvent } from "react";
 import { Icon } from "../../components/Icon";
 import { MonthPicker } from "../../components/MonthPicker";
-import { Empty, ErrorNote, Stat, toast, useAsync } from "../../components/ui";
+import { Empty, ErrorNote, Stat, toast } from "../../components/ui";
 import { api } from "../../data/api";
 import { formatPKR, monthKey } from "../../lib/dates";
 import { BusyButton, useBusy } from "../../components/busy";
+import { useLive } from "../../data/useLive";
 
 export function AdminExpenses() {
   const [month, setMonth] = useState(monthKey());
-  const data = useAsync(async () => {
+  const data = useLive(async () => {
     const [expenses, totals, events] = await Promise.all([api.listExpenses(month), api.getMonth(month), api.listEvents()]);
     return { expenses, totals, events };
-  }, [month]);
+  }, [month], [{ kind: "expenses" }, { kind: "months" }, { kind: "events" }]);
   const [amount, setAmount] = useState("");
   const [note, setNote] = useState("");
   const [eventId, setEventId] = useState("");

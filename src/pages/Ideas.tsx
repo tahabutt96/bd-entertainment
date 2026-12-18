@@ -1,15 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth/AuthProvider";
 import { Icon } from "../components/Icon";
-import { Empty, ErrorNote, Modal, PageHeader, toast, useAsync } from "../components/ui";
+import { Empty, ErrorNote, Modal, PageHeader, toast } from "../components/ui";
 import { api } from "../data/api";
 import { sortIdeas } from "../lib/ideas";
 import type { IdeaDoc } from "../types";
 import { BusyButton, useBusy } from "../components/busy";
+import { useLive } from "../data/useLive";
 
 export function Ideas() {
   const { user, isAdmin } = useAuth();
-  const { data, setData, loading, reload } = useAsync(() => api.listIdeas());
+  const { data, setData, loading, reload } = useLive(() => api.listIdeas(), [], [{ kind: "ideas" }]);
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");

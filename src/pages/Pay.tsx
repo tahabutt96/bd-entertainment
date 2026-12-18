@@ -3,20 +3,21 @@ import { useAuth } from "../auth/AuthProvider";
 import { Icon } from "../components/Icon";
 import { ImageUpload } from "../components/ImageUpload";
 import { PaymentChip } from "../components/PaymentChip";
-import { ErrorNote, Modal, PageHeader, Stat, toast, useAsync } from "../components/ui";
+import { ErrorNote, Modal, PageHeader, Stat, toast } from "../components/ui";
 import { api } from "../data/api";
 import { formatMonth, formatPKR, monthKey } from "../lib/dates";
 import { canSubmitPayment, paymentError } from "../lib/payments";
 import type { QrCode } from "../types";
 import { BusyButton, useBusy } from "../components/busy";
+import { useLive } from "../data/useLive";
 
 export function Pay() {
   const { user } = useAuth();
   const month = monthKey();
-  const data = useAsync(async () => {
+  const data = useLive(async () => {
     const [settings, mine, totals, expenses] = await Promise.all([api.getSettings(), api.listMyPayments(user!.uid), api.getMonth(month), api.listExpenses(month)]);
     return { settings, mine, totals, expenses };
-  }, [user?.uid]);
+  }, [user?.uid], [{ kind: "settings" }, { kind: "myPayments", uid: user?.uid ?? "" }, { kind: "months" }, { kind: "expenses" }]);
   const [shot, setShot] = useState<string | undefined>();
   const [err, setErr] = useState<string | null>(null);
   const { busy, run } = useBusy();

@@ -38,3 +38,10 @@ export function sized(url: string | undefined, width: number): string | undefine
   if (!url || !url.includes("res.cloudinary.com")) return url;
   return url.replace("/upload/", `/upload/c_limit,w_${width},q_auto,f_auto/`);
 }
+
+/** The biggest sensible version of a photo, for viewing full screen. Google avatars come at 96px by default. */
+export function fullSize(url: string | undefined): string | undefined {
+  if (!url) return url;
+  if (url.includes("googleusercontent.com")) return url.replace(/=s\d+(-c)?$/, "=s800-c");
+  return url;
+}

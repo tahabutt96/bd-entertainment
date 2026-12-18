@@ -5,6 +5,7 @@ import { ErrorNote, toast, useAsync } from "../../components/ui";
 import { api } from "../../data/api";
 import type { SettingsDoc } from "../../types";
 import { BusyButton, useBusy } from "../../components/busy";
+import { ZoomButton } from "../../components/Lightbox";
 
 export function AdminSettings() {
   const { data } = useAsync(() => api.getSettings());
@@ -46,7 +47,7 @@ export function AdminSettings() {
         <div className="grid gap-3 sm:grid-cols-2">
           {s.qrCodes.map((q, i) => (
             <div key={i} className="flex gap-3 rounded-xl border border-black/5 p-3 dark:border-white/10 animate-zoom-in">
-              <img src={q.imageUrl} alt="" className="h-24 w-20 rounded-lg bg-white object-contain" />
+              <ZoomButton url={q.imageUrl} label={`View ${q.label || "QR"} code`} className="shrink-0 rounded-lg"><img src={q.imageUrl} alt="" className="h-24 w-20 rounded-lg bg-white object-contain" /></ZoomButton>
               <div className="flex-1 space-y-2">
                 <input className="input" placeholder="Label, e.g. JazzCash" value={q.label} onChange={(e) => setS({ ...s, qrCodes: s.qrCodes.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)) })} />
                 <button className="btn-danger px-2 py-1 text-xs" onClick={() => setS({ ...s, qrCodes: s.qrCodes.filter((_, j) => j !== i) })}><Icon name="trash" className="h-3.5 w-3.5" />Remove</button>

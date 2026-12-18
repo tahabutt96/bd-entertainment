@@ -2,6 +2,8 @@ import { useState, type FormEvent } from "react";
 import { Avatar, ErrorNote } from "./ui";
 import { ImageUpload } from "./ImageUpload";
 import { BusyButton, useBusy } from "./busy";
+import { ZoomButton } from "./Lightbox";
+import { fullSize } from "../lib/cloudinary";
 
 export interface ProfileValues {
   name: string;
@@ -46,7 +48,7 @@ export function ProfileForm({
     <form onSubmit={submit} className="space-y-5" noValidate>
       <div className="flex items-center gap-4">
         <div className="relative">
-          <Avatar name={v.name || "?"} url={v.photoUrl} size={84} />
+          <ZoomButton url={fullSize(v.photoUrl)} label="View your photo" className="rounded-full"><Avatar name={v.name || "?"} url={v.photoUrl} size={84} /></ZoomButton>
         </div>
         <div className="space-y-1">
           <ImageUpload subfolder="profiles" label={v.photoUrl ? "Change photo" : "Add a photo"} onUploaded={(url) => setV((x) => ({ ...x, photoUrl: url }))} />

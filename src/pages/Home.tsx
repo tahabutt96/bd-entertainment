@@ -1,26 +1,34 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { Countdown } from "../components/Countdown";
 import { EventCard } from "../components/EventCard";
 import { Icon } from "../components/Icon";
-import { Avatar, AvatarStack, Stat, useAsync } from "../components/ui";
+import { Avatar, AvatarStack, Stat } from "../components/ui";
 import { api } from "../data/api";
 import { birthdaysInMonth } from "../lib/birthdays";
 import { sized } from "../lib/cloudinary";
 import { formatDate, formatMonth, formatPKR, formatTime, monthKey } from "../lib/dates";
 import { splitEvents } from "../lib/events";
 import { canSubmitPayment } from "../lib/payments";
+import { useLive } from "../data/useLive";
 
 export function Home() {
   const { user } = useAuth();
   const month = monthKey();
-  const data = useAsync(async () => {
+  const [nextId, setNextId] = useState<string | undefined>();
+  const data = useLive(async () => {
     const [events, users, totals, mine] = await Promise.all([api.listEvents(), api.listUsers(), api.getMonth(month), api.listMyPayments(user!.uid)]);
     const { upcoming, past } = splitEvents(events);
     const next = upcoming[0];
     const going = next ? (await api.listRsvps(next.id)).filter((r) => r.status === "going") : [];
     return { upcoming, past, next, going, users, totals, mine };
-  }, [user?.uid]);
+  }, [user?.uid], [
+    { kind: "events" }, { kind: "users" }, { kind: "months" }, { kind: "myPayments", uid: user?.uid ?? "" },
+    ...(nextId ? [{ kind: "rsvps" as const, eventId: nextId }] : []),
+  ]);
+  const loadedNext = data.data?.next?.id;
+  useEffect(() => setNextId(loadedNext), [loadedNext]);
 
   const first = user?.name.split(" ")[0] ?? "";
   const hour = Number(new Date().toLocaleString("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Karachi" }));

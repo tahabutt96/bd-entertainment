@@ -7,6 +7,14 @@ import { demoApi } from "./demoApi";
 import { firestoreApi } from "./firestoreApi";
 
 export type NewEvent = Omit<EventDoc, "id" | "createdAt" | "createdBy">;
+/** Something a page can watch for changes. Each maps to a query the signed-in user is allowed to read. */
+export type Topic =
+  | { kind: "users" } | { kind: "user"; uid: string }
+  | { kind: "events" } | { kind: "event"; id: string } | { kind: "rsvps"; eventId: string }
+  | { kind: "settings" }
+  | { kind: "payments" } | { kind: "myPayments"; uid: string }
+  | { kind: "months" } | { kind: "expenses" } | { kind: "ideas" };
+
 export type NewPayment = Pick<PaymentDoc, "uid" | "name" | "month" | "amount" | "screenshotUrl">;
 
 export interface Api {
@@ -49,6 +57,9 @@ export interface Api {
   addIdea(i: Omit<IdeaDoc, "id" | "createdAt" | "voters">): Promise<void>;
   setVote(id: string, uid: string, on: boolean): Promise<void>;
   deleteIdea(id: string): Promise<void>;
+
+  /** Calls onChange whenever the watched data changes (not for the first load). Returns a stop function. */
+  watch(topic: Topic, onChange: () => void): () => void;
 }
 
 export const api: Api = DEMO ? demoApi : firestoreApi;

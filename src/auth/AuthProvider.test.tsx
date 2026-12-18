@@ -9,7 +9,7 @@ vi.mock("firebase/auth", () => ({
   onAuthStateChanged: (_a: unknown, cb: (u: unknown) => void) => { authCb = cb; return () => {}; },
   signOut: vi.fn(), signInWithPopup: vi.fn(), GoogleAuthProvider: class {},
 }));
-vi.mock("../data/api", () => ({ api: { getUser: () => new Promise((r) => { resolveUser = r; }) } }));
+vi.mock("../data/api", () => ({ api: { getUser: () => new Promise((r) => { resolveUser = r; }), watch: () => () => {} } }));
 vi.mock("../data/demoApi", () => ({ DEMO_UID: "demo" }));
 
 import { AuthProvider, useAuth } from "./AuthProvider";

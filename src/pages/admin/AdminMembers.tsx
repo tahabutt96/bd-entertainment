@@ -1,12 +1,15 @@
 import { useAuth } from "../../auth/AuthProvider";
-import { Avatar, Empty, toast, useAsync } from "../../components/ui";
+import { Avatar, Empty, toast } from "../../components/ui";
 import { api } from "../../data/api";
 import { BusyButton, useBusy } from "../../components/busy";
 import type { UserDoc } from "../../types";
+import { ZoomButton } from "../../components/Lightbox";
+import { fullSize } from "../../lib/cloudinary";
+import { useLive } from "../../data/useLive";
 
 export function AdminMembers() {
   const { user: me } = useAuth();
-  const { data, reload, loading } = useAsync(() => api.listUsers());
+  const { data, reload, loading } = useLive(() => api.listUsers(), [], [{ kind: "users" }]);
   const pending = data?.filter((u) => u.status === "pending") ?? [];
   const members = data?.filter((u) => u.status === "approved") ?? [];
   const rejected = data?.filter((u) => u.status === "rejected") ?? [];
@@ -29,7 +32,7 @@ export function AdminMembers() {
 
   const Row = ({ u, children }: { u: UserDoc; children: React.ReactNode }) => (
     <li className="flex flex-wrap items-center gap-3 px-4 py-3">
-      <Avatar name={u.name} url={u.photoUrl} size={36} />
+      <ZoomButton url={fullSize(u.photoUrl)} label={`View ${u.name}'s photo`} className="shrink-0 rounded-full"><Avatar name={u.name} url={u.photoUrl} size={36} /></ZoomButton>
       <div className="min-w-0 flex-1">
         <p className="truncate font-semibold">{u.name} {u.role === "admin" && <span className="chip ml-1 bg-brand/10 text-brand">Admin</span>}</p>
         <p className="truncate text-xs muted">{u.email}</p>

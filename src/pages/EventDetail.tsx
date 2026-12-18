@@ -3,18 +3,20 @@ import { useAuth } from "../auth/AuthProvider";
 import { Countdown } from "../components/Countdown";
 import { Gallery } from "../components/Gallery";
 import { Icon } from "../components/Icon";
-import { Avatar, Empty, toast, useAsync } from "../components/ui";
+import { Avatar, Empty, toast } from "../components/ui";
 import { api } from "../data/api";
-import { sized } from "../lib/cloudinary";
+import { fullSize, sized } from "../lib/cloudinary";
 import { formatDate, formatTime } from "../lib/dates";
 import type { RsvpStatus } from "../types";
 import { BusyButton, useBusy } from "../components/busy";
+import { ZoomButton } from "../components/Lightbox";
+import { useLive } from "../data/useLive";
 
 export function EventDetail() {
   const { id = "" } = useParams();
   const { user, isAdmin } = useAuth();
-  const ev = useAsync(() => api.getEvent(id), [id]);
-  const rs = useAsync(() => api.listRsvps(id), [id]);
+  const ev = useLive(() => api.getEvent(id), [id], [{ kind: "event", id }]);
+  const rs = useLive(() => api.listRsvps(id), [id], [{ kind: "rsvps", eventId: id }]);
   const { busy, run } = useBusy();
 
   if (ev.loading) return <div className="space-y-4"><div className="skeleton h-72" /><div className="skeleton h-8 w-1/2" /></div>;
@@ -46,7 +48,12 @@ export function EventDetail() {
       <div className="relative overflow-hidden rounded-3xl bg-ink text-white animate-fade-up">
         {e.coverUrl && <img src={sized(e.coverUrl, 1600)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-60" />}
         <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/50 to-transparent" />
-        <div className="relative flex min-h-[280px] flex-col justify-end p-6 sm:min-h-[360px] sm:p-10">
+        {e.coverUrl && (
+          <ZoomButton url={e.coverUrl} label="View cover photo" className="absolute inset-0 z-10 flex items-start justify-end p-4">
+            <span className="grid h-10 w-10 place-items-center rounded-full bg-black/40 text-white backdrop-blur transition hover:bg-black/60"><Icon name="expand" className="h-4 w-4" /></span>
+          </ZoomButton>
+        )}
+        <div className="pointer-events-none relative z-10 flex min-h-[280px] flex-col justify-end p-6 sm:min-h-[360px] sm:p-10">
           <span className={`chip mb-3 w-fit ${upcoming ? "bg-brand text-white" : "bg-white/20 text-white backdrop-blur"}`}>{upcoming ? "Upcoming" : "Memories"}</span>
           <h1 className="text-3xl font-extrabold sm:text-5xl">{e.title}</h1>
           <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm text-white/85">
@@ -91,7 +98,7 @@ export function EventDetail() {
             ) : (
               <ul className="mt-3 space-y-2.5 stagger">
                 {going.map((r) => (
-                  <li key={r.uid} className="flex items-center gap-3"><Avatar name={r.name} url={r.photoUrl} size={32} /><span className="text-sm font-medium">{r.name}</span></li>
+                  <li key={r.uid} className="flex items-center gap-3"><ZoomButton url={fullSize(r.photoUrl)} label={`View ${r.name}'s photo`} className="shrink-0 rounded-full"><Avatar name={r.name} url={r.photoUrl} size={32} /></ZoomButton><span className="text-sm font-medium">{r.name}</span></li>
                 ))}
               </ul>
             )}
