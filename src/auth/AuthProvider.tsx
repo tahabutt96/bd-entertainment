@@ -40,6 +40,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setLoading(false);
       return;
     }
+    setLoading(true);
     try {
       setUser(await api.getUser(acc.uid));
       setError(null);

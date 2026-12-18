@@ -5,6 +5,7 @@
 import { DEFAULT_MONTHLY_AMOUNT, DEFAULT_QR_CODES } from "../config";
 import { addMonths, monthKey } from "../lib/dates";
 import { paymentTotalDelta } from "../lib/payments";
+import { paymentId } from "../lib/firestore-shape";
 import type { Api } from "./api";
 import type { EventDoc, ExpenseDoc, IdeaDoc, MonthDoc, PaymentDoc, RsvpDoc, SettingsDoc, UserDoc } from "../types";
 
@@ -199,7 +200,7 @@ export const demoApi: Api = {
     return id;
   },
   async updateEvent(id, e) {
-    events = events.map((x) => (x.id === id ? { ...x, ...e } : x));
+    events = events.map((x) => (x.id === id ? { ...x, ...e, coverUrl: e.coverUrl } : x));
   },
   async deleteEvent(id) {
     events = events.filter((e) => e.id !== id);
@@ -217,7 +218,8 @@ export const demoApi: Api = {
   listMyPayments: async (uid) => wait(payments.filter((p) => p.uid === uid).sort((a, b) => b.createdAt - a.createdAt)),
   listPaymentsForMonth: async (m) => wait(payments.filter((p) => p.month === m).sort((a, b) => b.createdAt - a.createdAt)),
   async submitPayment(p) {
-    payments = [...payments, { ...p, id: `p${++seq}`, status: "pending", createdAt: Date.now() }];
+    const id = paymentId(p.uid, p.month);
+    payments = [...payments.filter((x) => x.id !== id), { ...p, id, status: "pending", createdAt: Date.now() }];
   },
   async reviewPayment(id, status, by) {
     const p = payments.find((x) => x.id === id);

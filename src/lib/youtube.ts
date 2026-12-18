@@ -4,7 +4,8 @@ const ID = /^[A-Za-z0-9_-]{11}$/;
 export function youtubeId(url: string): string | null {
   let u: URL;
   try {
-    u = new URL(url.trim());
+    const t = url.trim();
+    u = new URL(/^https?:\/\//i.test(t) ? t : `https://${t}`);
   } catch {
     return null;
   }

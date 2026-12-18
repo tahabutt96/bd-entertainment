@@ -8,6 +8,8 @@ describe("youtubeId", () => {
     `https://youtube.com/shorts/${id}`,
     `https://www.youtube.com/embed/${id}`,
     `https://m.youtube.com/watch?v=${id}`,
+    `www.youtube.com/watch?v=${id}`,
+    `youtu.be/${id}`,
   ])("extracts the id from %s", (url) => {
     expect(youtubeId(url)).toBe(id);
   });

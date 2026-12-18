@@ -97,23 +97,35 @@ service cloud.firestore {
     }
 
     // ---------- money ----------
+    // One document per member per month: id = "<uid>_<YYYY-MM>".
+    function validPaymentSubmission(id) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['uid', 'name', 'month', 'amount', 'screenshotUrl', 'status', 'createdAt', 'reviewedBy'])
+        && d.uid == request.auth.uid
+        && isMonthKey(d.month)
+        && id == d.uid + '_' + d.month
+        && d.status == 'pending'
+        && d.amount == monthlyAmount()
+        && d.name == profile().name
+        && d.screenshotUrl is string
+        && d.screenshotUrl.matches('^https://.+')
+        && d.screenshotUrl.size() < 2000;
+    }
+
     match /payments/{id} {
       allow read: if isAdmin() || (isStaff() && resource.data.uid == request.auth.uid);
 
-      allow create: if isStaff()
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'month', 'amount', 'screenshotUrl', 'status', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.status == 'pending'
-        && request.resource.data.amount == monthlyAmount()
-        && isMonthKey(request.resource.data.month)
-        && request.resource.data.screenshotUrl is string
-        && request.resource.data.screenshotUrl.matches('^https://.+')
-        && request.resource.data.screenshotUrl.size() < 2000;
+      allow create: if isStaff() && validPaymentSubmission(id);
 
-      allow update: if isAdmin()
-        && changedOnly(['status', 'reviewedBy'])
-        && request.resource.data.status in ['pending', 'confirmed', 'rejected']
-        && request.resource.data.reviewedBy == request.auth.uid;
+      // Members may resubmit only after an admin rejected their earlier attempt.
+      allow update: if (isStaff()
+                          && resource.data.uid == request.auth.uid
+                          && resource.data.status == 'rejected'
+                          && validPaymentSubmission(id))
+                    || (isAdmin()
+                          && changedOnly(['status', 'reviewedBy'])
+                          && request.resource.data.status in ['pending', 'confirmed', 'rejected']
+                          && request.resource.data.reviewedBy == request.auth.uid);
       allow delete: if false;
     }
 

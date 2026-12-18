@@ -1,10 +1,11 @@
 import {
-  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, orderBy, query,
+  addDoc, arrayRemove, deleteField, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, increment, orderBy, query,
   runTransaction, setDoc, updateDoc, where, writeBatch,
 } from "firebase/firestore";
 import { db } from "../firebase";
 import { DEFAULT_MONTHLY_AMOUNT, DEFAULT_QR_CODES } from "../config";
 import { paymentTotalDelta } from "../lib/payments";
+import { eventUpdate, paymentId, stripUndefined } from "../lib/firestore-shape";
 import type { Api } from "./api";
 import type { EventDoc, ExpenseDoc, IdeaDoc, MonthDoc, PaymentDoc, RsvpDoc, SettingsDoc, UserDoc } from "../types";
 
@@ -52,11 +53,11 @@ export const firestoreApi: Api = {
     return s.exists() ? withId<EventDoc>(s) : null;
   },
   async createEvent(e, by) {
-    const r = await addDoc(collection(db(), "events"), { ...e, createdBy: by, createdAt: Date.now() });
+    const r = await addDoc(collection(db(), "events"), stripUndefined({ ...e, createdBy: by, createdAt: Date.now() }));
     return r.id;
   },
   async updateEvent(id, e) {
-    await updateDoc(doc(db(), "events", id), { ...e });
+    await updateDoc(doc(db(), "events", id), eventUpdate(stripUndefined(e), deleteField()));
   },
   async deleteEvent(id) {
     await deleteDoc(doc(db(), "events", id));
@@ -66,7 +67,7 @@ export const firestoreApi: Api = {
     return s.docs.map((d) => d.data() as RsvpDoc);
   },
   async setRsvp(eventId, rsvp) {
-    await setDoc(doc(db(), "events", eventId, "rsvps", rsvp.uid), rsvp);
+    await setDoc(doc(db(), "events", eventId, "rsvps", rsvp.uid), stripUndefined(rsvp));
   },
 
   async getSettings() {
@@ -90,8 +91,9 @@ export const firestoreApi: Api = {
     return s.docs.map((d) => withId<PaymentDoc>(d)).sort((a, b) => b.createdAt - a.createdAt);
   },
   async submitPayment(p) {
-    const clean = Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined));
-    await addDoc(collection(db(), "payments"), { ...clean, status: "pending", createdAt: Date.now() });
+    // Fixed id: a second submission for the same month is an update, which the
+    // rules only allow when the earlier one was rejected.
+    await setDoc(doc(db(), "payments", paymentId(p.uid, p.month)), { ...stripUndefined(p), status: "pending", createdAt: Date.now() });
   },
   async reviewPayment(id, status, by) {
     await runTransaction(db(), async (tx) => {
