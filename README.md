@@ -1,75 +1,79 @@
-# BD Entertainment
+<p align="center">
+  <img src="public/brand/logo-mark.png" alt="Bit-Dev logo" width="96" />
+</p>
 
-The Bit-Dev team's home for sports, events and team moments: profiles, the monthly PKR 200 contribution, upcoming events with RSVP, a gallery of past events, event ideas with voting, and a year-in-review page. Light and dark mode, phone-friendly.
+<h1 align="center">BD Entertainment</h1>
 
-Built with React + Vite, hosted free on **GitHub Pages**, with **Firebase** (free Spark plan, no card) for sign-in and the database and **Cloudinary** (free, no card) for photos.
+<p align="center">
+  The Bit-Dev Karachi team's home for sports, events and team moments.<br />
+  <a href="https://tahabutt96.github.io/bd-entertainment/"><b>Open the site → tahabutt96.github.io/bd-entertainment</b></a>
+</p>
 
-## Try it locally
+---
+
+## What it does
+
+- **Monthly contribution:** every member pays **PKR 200** a month. Scan the JazzCash or Easypaisa QR code, tap **I've paid** and attach a screenshot (required). An admin confirms it.
+- **Fund totals:** everyone sees what was collected, spent and left each month, but never who paid what.
+- **Events:** upcoming events with a countdown and RSVP. Past events keep their photos, videos and YouTube links.
+- **Ideas:** suggest an event and vote for others' ideas.
+- **Our Year:** a year-in-review page with events, photos and money spent on fun.
+- **Birthdays:** teammates see your day and month only. Your full date of birth stays private.
+- Light and dark mode, works on phones and desktops.
+
+## Joining
+
+1. Open the site and choose **Create account** (any email address) or **Continue with Google**.
+2. With email, confirm the link sent to your inbox first.
+3. Fill in your profile: name, date of birth and an optional photo.
+4. `@bit-development.dev` accounts get in straight away. Everyone else waits until an admin approves them under **Admin → Members**.
+
+## For admins
+
+Admins see **Admin** in the header and can:
+
+- confirm or reject payment screenshots (**Payments**)
+- create events and add photos and videos afterwards (**Events**)
+- record what the fund spent (**Expenses**)
+- approve members and make other admins (**Members**)
+- change the monthly amount and the QR codes (**Settings**)
+
+The first admin is set by hand: in the Firebase console, open **Firestore → users → (the account)** and set `role` to `admin` and `status` to `approved`.
+
+## How it's built
+
+| Part | Service | Cost |
+| --- | --- | --- |
+| Website | React + Vite + Tailwind, hosted on **GitHub Pages** | Free |
+| Sign-in and database | **Firebase** Authentication + Firestore (Spark plan, Mumbai region) | Free, no card |
+| Photos | **Cloudinary** (unsigned upload preset, JPG/PNG/WebP, 5 MB max) | Free, no card |
+
+Every push to `main` runs the tests, builds the site and publishes it with GitHub Actions ([`.github/workflows/deploy.yml`](.github/workflows/deploy.yml)).
+
+**Security** lives in [`firestore.rules`](firestore.rules), not in the web page: members can only change their own profile, RSVP and vote; only admins can confirm payments or edit events; amounts and dates are checked by the database. If you change what the site saves, update and republish the rules in the Firebase console too.
+
+The Firebase web config and the Cloudinary cloud name in [`src/config.ts`](src/config.ts) are meant to be public; they are not passwords.
+
+## Run it locally
 
 ```bash
 npm install
-npm run dev
-```
-
-Open http://localhost:5173. Until Firebase is connected the site runs in **preview mode**: sample data, a pretend admin user, and nothing is saved.
-
-```bash
+npm run dev        # http://localhost:5173
 npx vitest run     # tests
 npm run build      # production build into dist/
 ```
 
-## Going live: one-time setup (about 20 minutes)
-
-### 1. Firebase (sign-in + database)
-1. Go to https://console.firebase.google.com, then **Add project**. Name it e.g. `bd-entertainment` (Google Analytics is not needed).
-2. **Build → Authentication → Get started → Google → Enable → Save.**
-3. **Build → Firestore Database → Create database**. Pick location `asia-south1 (Mumbai)`, the closest to Karachi, and start in **production mode**.
-4. **Firestore → Rules**: replace everything with the contents of [`firestore.rules`](firestore.rules), then click **Publish**.
-5. **Project settings (gear) → General → Your apps → Web (`</>`)**. Register the app (no hosting) and copy the `firebaseConfig` values into `firebaseConfig` in [`src/config.ts`](src/config.ts).
-6. **Authentication → Settings → Authorized domains → Add domain**: `YOUR-GITHUB-NAME.github.io`.
-
-### 2. Cloudinary (photos)
-1. Sign up at https://cloudinary.com (free plan). Copy your **Cloud name** from the dashboard.
-2. **Settings → Upload → Upload presets → Add upload preset**:
-   - Signing mode: **Unsigned**
-   - Folder: `bd-entertainment`
-   - Allowed formats: `jpg, png, webp`
-   - Incoming transformation: `c_limit,w_1600` (keeps photos a sensible size)
-3. Put the cloud name and preset name into `CLOUDINARY` in [`src/config.ts`](src/config.ts).
-
-The site refuses files over 5 MB before uploading. To delete a photo for good, remove it in the Cloudinary **Media Library**. Removing it from an event only hides it on the site.
-
-### 3. GitHub Pages (hosting)
-1. Create a **public** repository on GitHub, e.g. `bd-entertainment`, and push this folder to its `main` branch.
-2. Repo **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. Every push to `main` now tests, builds and publishes the site to `https://YOUR-GITHUB-NAME.github.io/bd-entertainment/`.
-
-### 4. Make yourself the first admin
-1. Open the live site, sign in with Google and fill in your profile.
-2. In Firebase **Firestore → Data → users → (your document)**, change `role` from `member` to `admin`.
-3. Refresh the site. You'll now see **Admin** in your avatar menu, where you can make other admins.
-
-## How it works
-
-| Who | Can do |
-| --- | --- |
-| Anyone with a `@bit-development.dev` Google account | Joins instantly |
-| Gmail accounts | Wait as **pending** until an admin approves them under Admin → Members |
-| Members | Edit their profile, pay and report payments, RSVP, suggest and vote on ideas |
-| Admins | Create events and galleries, confirm payments, record expenses, set the amount and QR codes, approve and remove members |
-
-- **Payments:** members scan a QR code (JazzCash or Easypaisa), then tap **I've paid** and attach a screenshot of the payment (required). An admin confirms it, and the month's **Collected** total updates.
-- **Privacy:** everyone sees monthly totals (collected, spent, balance) but never who paid what. Teammates see birthdays as day and month only; the full date of birth is visible only to the person and admins.
-- **Security** is enforced by `firestore.rules`, not by the web page. If you change what the site saves, update the rules too.
+To try it without touching real data, clear `firebaseConfig.apiKey` in `src/config.ts`: the site then runs in **preview mode** with sample data and saves nothing.
 
 ## Where things live
 
 ```
-src/config.ts          ← Firebase + Cloudinary settings, default QR codes
-src/pages/             ← one file per screen (admin screens in pages/admin/)
-src/data/              ← database access (firestoreApi) and preview data (demoApi)
-src/lib/               ← small tested helpers (dates, payments, YouTube links…)
-public/qr/             ← default payment QR codes
-public/brand/          ← logos and banners
-firestore.rules        ← database security
+src/config.ts          Firebase + Cloudinary settings, monthly amount, QR codes
+src/pages/             one file per screen (admin screens in pages/admin/)
+src/auth/              sign-in, email confirmation, route guards
+src/data/              database access (firestoreApi) and preview data (demoApi)
+src/lib/               small tested helpers (validation, dates, payments, YouTube links)
+public/brand/          logos and banners
+public/qr/             default payment QR codes
+firestore.rules        database security rules
 ```
