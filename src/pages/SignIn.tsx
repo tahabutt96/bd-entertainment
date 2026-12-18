@@ -6,9 +6,11 @@ import { ThemeToggle } from "../components/ThemeToggle";
 import { ErrorNote } from "../components/ui";
 import { fieldErrors, type EmailMode, type FieldErrors } from "../lib/email-auth";
 import { Icon } from "../components/Icon";
+import { ForgotPassword } from "../components/ForgotPassword";
 
 export function SignIn() {
-  const { account, loading, error, signIn, signInWithEmail, signUpWithEmail, resetPassword } = useAuth();
+  const { account, loading, error, signIn, signInWithEmail, signUpWithEmail } = useAuth();
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [mode, setMode] = useState<EmailMode>("signin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -35,20 +37,6 @@ export function SignIn() {
     setFormError(err);
   }
 
-  async function forgot() {
-    setNote(null);
-    const emailError = fieldErrors("signin", { email, password: "x", confirm: "" }).email;
-    if (emailError) {
-      setErrors({ email: emailError === "Enter your email address." ? "Type your email first, then press Forgot password." : emailError });
-      return;
-    }
-    setErrors({});
-    setBusy(true);
-    const err = await resetPassword(email);
-    setBusy(false);
-    setFormError(err);
-    if (!err) setNote(`Check ${email.trim()} for a reset link, and look in Junk/Spam too. We only send it if this email has a password account here. Signed up with Google? Just use Continue with Google.`);
-  }
 
   // After the first submit, update field messages as the person types.
   const recheck = (next: Partial<{ email: string; password: string; confirm: string }>) => {
@@ -151,7 +139,7 @@ export function SignIn() {
               {mode === "signup" ? "Create account" : "Sign in"}
             </button>
             {mode === "signin" && (
-              <button type="button" onClick={forgot} className="block w-full text-center text-xs font-semibold text-brand hover:underline" disabled={busy}>
+              <button type="button" onClick={() => setForgotOpen(true)} className="mx-auto flex min-h-10 items-center px-2 text-sm font-semibold text-brand hover:underline" disabled={busy}>
                 Forgot password?
               </button>
             )}
@@ -171,6 +159,7 @@ export function SignIn() {
         </div>
         {error && <div className="mt-6 w-full"><ErrorNote>{error}</ErrorNote></div>}
       </main>
+      <ForgotPassword open={forgotOpen} initialEmail={email} onClose={() => setForgotOpen(false)} />
     </div>
   );
 }

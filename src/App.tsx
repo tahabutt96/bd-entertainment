@@ -22,8 +22,19 @@ import { AdminEvents } from "./pages/admin/AdminEvents";
 import { AdminExpenses } from "./pages/admin/AdminExpenses";
 import { AdminMembers } from "./pages/admin/AdminMembers";
 import { AdminSettings } from "./pages/admin/AdminSettings";
+import { AuthAction } from "./pages/AuthAction";
+import { parseAuthAction } from "./lib/auth-action";
 
 export function App() {
+  // Arrived from a reset/verify email? Show our own branded page for it.
+  const emailLink = parseAuthAction(window.location.search);
+  if (emailLink) {
+    return (
+      <ThemeProvider>
+        <AuthAction action={emailLink} />
+      </ThemeProvider>
+    );
+  }
   return (
     <ThemeProvider>
       <IntroSplash />
